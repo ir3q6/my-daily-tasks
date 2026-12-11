@@ -827,7 +827,7 @@ const SC_PROMPT='Keep this shortcut named Muhammi Alarms. Make it receive text a
 const SC_EXPECT='Split [Shortcut Input] by [New Lines]\nRepeat with each item in [Split Text]\n    Get dates from [Repeat Item]\n    Create alarm for [Dates] called [Repeat Item]\nEnd Repeat';
 
 /* ================= helpers & storage ================= */
-const K={tasks:'mdt.tasks.v1',theme:'mdt.theme',lang:'mdt.lang',filter:'mdt.filter',sound:'mdt.sound',fired:'mdt.fired',scReady:'mdt.scReady',onb:'mdt.onboarded'};
+const K={tasks:'mdt.tasks.v1',bak:'mdt.tasks.bak',theme:'mdt.theme',lang:'mdt.lang',filter:'mdt.filter',sound:'mdt.sound',fired:'mdt.fired',scReady:'mdt.scReady',onb:'mdt.onboarded'};
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -877,11 +877,18 @@ function seed(){
   const now=Date.now(),td=todayYmd();
   return T[lang].samples.map((s,i)=>sanitize({...s,date:addDays(td,s.day),id:'s'+i+uid(),created:now-i*1000,armed:now,sample:true}));
 }
-let tasks=store.get(K.tasks,null);
+/* Tasks survive every app update: one fixed key, a backup copy, and nothing is overwritten if a load fails. */
+function loadTasks(){
+  for(const k of [K.tasks,K.bak]){const v=store.get(k,null);if(Array.isArray(v))return v}
+  try{const raw=localStorage.getItem(K.tasks);if(raw!=null)localStorage.setItem('mdt.tasks.broken',raw)}catch(e){}
+  return null;
+}
+let tasks=loadTasks();
 const firstRun=!Array.isArray(tasks);
 tasks=firstRun?[]:tasks.map(sanitize).filter(Boolean);
-const save=()=>store.set(K.tasks,tasks);
-save();
+const save=()=>{store.set(K.tasks,tasks);store.set(K.bak,tasks)};
+if(!firstRun)save();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 /* ================= theme ================= */
 const mq=window.matchMedia('(prefers-color-scheme: dark)');
