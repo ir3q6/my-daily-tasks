@@ -150,7 +150,39 @@ main{flex:1;padding:6px 16px 130px}
 .empty{text-align:center;padding:44px 20px;color:var(--ink2)}
 .empty svg{width:56px;height:56px;margin:0 auto 10px;color:var(--ink3)}
 .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
-.sample-note{font-size:12px;color:var(--ink2);text-align:center;margin:18px 0 0}
+.sample-note{font-size:13px;color:var(--ink2);text-align:center;margin:18px 0 0}
+.sample-note .txt-btn{font-size:15px;min-height:40px}
+.welcome{padding:20px;margin-top:16px;text-align:center}
+.w-quote{margin:0 0 16px;font-size:19px;font-weight:600;line-height:1.5}
+.w-quote small{display:block;font-size:13px;font-weight:600;color:var(--blue);margin-bottom:6px}
+.welcome h3{margin:0 0 10px;font-size:15px;color:var(--ink2);font-weight:600}
+.welcome ol{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;text-align:start}
+.welcome li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5;background:var(--bg);border-radius:12px;padding:10px 12px}
+.w-row{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+.w-row .txt-btn{font-size:15px}
+
+/* onboarding */
+.onb{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--sat) + 12px) 0 calc(var(--sab) + 16px)}
+.onb[hidden]{display:none}
+.onb-track{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:480px;width:100%;margin:0 auto;overscroll-behavior-x:contain}
+.onb-track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:20px 28px;overflow-y:auto}
+.s-art{width:112px;height:112px;border-radius:30px;display:grid;place-items:center;color:#fff;margin:0 auto 6px;flex:none}
+.s-art svg{width:56px;height:56px}
+.slide h2{margin:0;font-size:30px;line-height:1.2;text-align:center}
+.slide p{margin:0;font-size:17px;color:var(--ink2);text-align:center;line-height:1.65}
+.slide ol{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.slide li{background:var(--card);border-radius:14px;padding:12px 14px;font-size:16px;display:flex;gap:10px;align-items:flex-start;line-height:1.5}
+.slide li .num,.welcome li .num{margin-top:1px}
+.langs{display:grid;gap:12px;margin-top:10px}
+.langs button{min-height:62px;border-radius:16px;background:var(--card);font-size:20px;font-weight:600;border:2px solid transparent;transition:border-color .2s,color .2s}
+.langs button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+.onb-foot{max-width:480px;width:100%;margin:0 auto;padding:8px 20px 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+#onbSkip{justify-self:start}
+.dots{display:flex;gap:7px}
+.dots i{width:8px;height:8px;border-radius:9999px;background:var(--ink3);transition:width .3s,background-color .3s}
+.dots i.on{background:var(--blue);width:22px}
+.onb-next{justify-self:end;min-height:50px;padding:0 24px;border-radius:9999px;background:var(--blue);color:#fff;font-weight:600;font-size:17px;white-space:nowrap}
 
 /* FAB */
 .fab-wrap{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;padding:0 20px calc(var(--sab) + 22px);display:flex;justify-content:flex-end;align-items:flex-end;height:calc(var(--sab) + 110px);pointer-events:none;z-index:15;background:linear-gradient(transparent,var(--bg) 70%)}
@@ -390,6 +422,7 @@ input[type=time].in,input[type=date].in{width:auto;padding:6px 10px;border-radiu
     <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12.5" height="12.5" rx="2.5"/><path d="M16 8V5.5c0-1.1-.9-2-2-2H5.5c-1.1 0-2 .9-2 2V14c0 1.1.9 2 2 2H8"/></g></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></g></symbol>
     <symbol id="i-sweep" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16.2 9.6"/></g></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.8 5.5 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.5-3.8-9S9.4 5.5 12 3Z"/></g></symbol>
     <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M5 11h14M5 16h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 5h4" stroke-linecap="round"/></g></symbol>
     <symbol id="i-empty" viewBox="0 0 56 56"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="28" cy="28" r="22"/><path d="M19 28.5l6 6 12-13"/></g></symbol>
@@ -430,10 +463,17 @@ input[type=time].in,input[type=date].in{width:auto;padding:6px 10px;border-radiu
 
     <div class="seg" id="filters" role="tablist"></div>
 
-    <div class="sec-h"><b id="listTitle"></b><span id="listCount"></span></div>
+    <div class="welcome card" id="welcome" hidden>
+      <p class="w-quote" id="wQuote"></p>
+      <h3 id="wTitle"></h3>
+      <ol id="wTips"></ol>
+      <button class="wide-btn" id="wAdd"><svg><use href="#i-plus"/></svg><span id="wAddL"></span></button>
+      <div class="w-row"><button class="txt-btn" id="wTour"></button><button class="txt-btn" id="wSample"></button></div>
+    </div>
+    <div class="sec-h" id="secH"><b id="listTitle"></b><span id="listCount"></span></div>
     <div id="list"></div>
     <div class="empty" id="empty" hidden><svg><use href="#i-empty"/></svg><b id="emptyT"></b><span id="emptyS"></span></div>
-    <p class="sample-note" id="sampleNote" hidden></p>
+    <p class="sample-note" id="sampleNote" hidden><span id="sampleT"></span><br><button class="txt-btn" id="sampleDel"></button></p>
   </main>
 
   <div class="fab-wrap"><button class="fab" id="fab"><svg><use href="#i-plus"/></svg><span id="fabLbl"></span></button></div>
@@ -538,7 +578,8 @@ input[type=time].in,input[type=date].in{width:auto;padding:6px 10px;border-radiu
   <button role="menuitem" id="mImport"><span></span><svg><use href="#i-up"/></svg></button>
   <div class="sep"></div>
   <button role="menuitem" id="mClearDone"><span></span><svg><use href="#i-sweep"/></svg></button>
-  <button role="menuitem" class="red" id="mReset"><span></span><svg><use href="#i-reset"/></svg></button>
+  <button role="menuitem" id="mTour"><span></span><svg><use href="#i-help"/></svg></button>
+  <button role="menuitem" id="mReset"><span></span><svg><use href="#i-plus"/></svg></button>
 </div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
@@ -556,6 +597,11 @@ input[type=time].in,input[type=date].in{width:auto;padding:6px 10px;border-radiu
     <button class="cbtn go" id="fGo"></button>
   </div>
   <button class="f-done" id="fDone"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg><span id="fDoneL"></span></button>
+</section>
+
+<section class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Welcome" hidden>
+  <div class="onb-track" id="onbTrack"></div>
+  <div class="onb-foot"><button class="txt-btn" id="onbSkip"></button><div class="dots" id="onbDots"></div><button class="onb-next" id="onbNext"></button></div>
 </section>
 
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden></button></div>
@@ -582,8 +628,8 @@ const T={
     deleted:'تم حذف المهمة',undo:'تراجع',added:'أُضيفت المهمة',updated:'تم تحديث المهمة',
     emptyT:{all:'لا توجد مهام بعد',alarm:'لا مهام بمنبه',high:'لا مهام عاجلة',done:'لم تُكمل شيئًا بعد'},
     emptyS:{all:'اضغط «مهمة جديدة» لإضافة أول مهمة.',alarm:'فعّل «منبّه في وقت محدد» عند إضافة مهمة.',high:'رائع، لا شيء عاجل الآن.',done:'أنجز مهمة وستظهر هنا.'},
-    msg0:'لا مهام لليوم — أضف مهمة لتبدأ.',msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحسنت! أنهيت كل مهام اليوم.',
-    sample:'مهام نموذجية للتجربة — عدّلها أو احذفها.',
+msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحسنت! أنهيت كل مهام اليوم.',
+    sample:'هذه مهام تجريبية للتعرّف على التطبيق.',sampleDel:'حذف المهام التجريبية',sampleGone:'حُذفت المهام التجريبية.',
     focusLbl:'جلسة تركيز',start:'ابدأ',pause:'إيقاف',resume:'استئناف',reset:'إعادة',min:'د',close:'إغلاق',
     running:'جارٍ التركيز',paused:'متوقف مؤقتًا',ready:'جاهز',finished:'انتهت الجلسة',markDone:'تحديد كمكتملة',focusDone:'انتهت جلسة التركيز',
     needTime:'فعّل المنبه وحدد وقتًا لإرسال المهمة إلى الآيفون.',icsSaved:'تم تجهيز ملف التقويم — افتحه على الآيفون واضغط «إضافة».',
@@ -592,11 +638,21 @@ const T={
     jsonTitle:'نسخة احتياطية (JSON)',jsonHint:'هذا العرض لا يسمح بتنزيل الملفات. انسخ النص واحفظه في ملف ‎.json‎ لتستورده لاحقًا من القائمة.',
     copy:'نسخ النص',copied:'تم النسخ',copyFail:'تعذّر النسخ — حدد النص يدويًا.',doneBtn:'تم',
     sendAll:'إرسال كل المنبهات إلى الآيفون',sound:'صوت التنبيه',testSound:'تجربة الصوت',soundOff:'صوت التنبيه مغلق — فعّله من القائمة.',soundOnT:'صوت التنبيه مفعّل',soundOffT:'صوت التنبيه مغلق',
-    exportJ:'تصدير نسخة احتياطية JSON',importJ:'استيراد نسخة احتياطية',clearDone:'حذف المكتملة',resetS:'استعادة المهام النموذجية',
+    exportJ:'تصدير نسخة احتياطية JSON',importJ:'استيراد نسخة احتياطية',clearDone:'حذف المكتملة',resetS:'إضافة مهام تجريبية',tour:'الجولة التعريفية',
     noAlarms:'لا توجد مهام قادمة بوقت محدد.',exported:'تم حفظ النسخة الاحتياطية.',imported:n=>`تم استيراد ${n} مهمة.`,badFile:'ملف غير صالح — اختر نسخة احتياطية من هذا التطبيق.',
-    cleared:n=>`حُذفت ${n} مهمة مكتملة.`,resetDone:'تمت استعادة المهام النموذجية.',nothing:'لا توجد مهام مكتملة.',
+    cleared:n=>`حُذفت ${n} مهمة مكتملة.`,resetDone:'أُضيفت مهام تجريبية.',nothing:'لا توجد مهام مكتملة.',
     missed:'فاتك',nowDue:'حان الموعد',more:n=>`+${n} تنبيه آخر`,dismiss:'إغلاق',next:'التالي',
     calName:'مهامي اليومية',calCat:'التصنيف',calPri:'الأولوية',
+    qLbl:'رسالة اليوم',
+    quotes:['خطوة صغيرة كل يوم تصنع فرقًا كبيرًا.','ابدأ بالأهم، والباقي سيتبع.','لا تنتظر الحماس — ابدأ وسيأتي.','إنجاز مهمة واحدة أفضل من التفكير في عشر.','رتّب يومك قبل أن يرتّبك.','التقدّم أهم من الكمال.','ركّز على ما تستطيع إنجازه اليوم.','كل علامة ✓ انتصار صغير.','خفّف قائمتك، وضاعف تركيزك.','يومك صفحة جديدة — اكتب فيها ما يهمك.'],
+    wTitle:'ابدأ يومك من هنا',wTips:['اضغط «مهمة جديدة» واكتب ما تريد إنجازه.','اختر موعدها: اليوم، غدًا، بعد أسبوع… أو أي يوم.','فعّل المنبه ليذكّرك، واضغط الدائرة عند الإنجاز.'],
+    wAdd:'أضف أول مهمة',wSample:'جرّب بمهام تجريبية',
+    onb:{skip:'تخطي',next:'التالي',start:'ابدأ الآن',installed:'أنت تستخدم «مهامي» كتطبيق الآن ✓ — كل شيء جاهز.',
+      slides:[
+        {i:'i-sweep',c:'var(--blue)',h:'يومك يبدأ بخطوة صغيرة',p:'«مهامي» يرتّب يومك بهدوء: اكتب ما تريد إنجازه، حدّد موعده، ودع التطبيق يذكّرك. بدون حساب ولا تسجيل — مهامك تبقى على جهازك وحدك.'},
+        {i:'i-plus',c:'var(--green)',h:'كيف تستخدمه',l:['اضغط «مهمة جديدة» واكتب العنوان.','اختر التاريخ: اليوم، غدًا، بعد أسبوع… أو أي يوم.','فعّل المنبه وحدد الوقت إن أردت تذكيرًا.','اضغط الدائرة عند الإنجاز وشاهد حلقة اليوم تكتمل.']},
+        {i:'i-alarm',c:'var(--orange)',h:'منبهات وتركيز',l:['زر «iOS» في كل مهمة يرسلها إلى «الساعة» كمنبه أو إلى «التقويم».','لمنبه الساعة جهّز اختصارًا واحدًا مرة واحدة — الشرح المصوّر في زر ؟ أعلى الشاشة.','زر «تركيز» يشغّل مؤقتًا لتنجز المهمة بلا تشتت.']},
+        {i:'i-phone',c:'var(--indigo)',h:'ثبّته كتطبيق',install:true,p:'يفتح بملء الشاشة بأيقونته، ويعمل حتى بدون إنترنت.',l:['افتح الرابط في Safari.','اضغط زر المشاركة (المربع والسهم).','اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».']}]},
     themeL:'المظهر',dark:'داكن',light:'فاتح',guideL:'دليل النقل إلى الآيفون',moreL:'المزيد',
     guideT:'النقل إلى الآيفون',
     gTabs:['منبه الساعة','التقويم','اللابتوب'],
@@ -666,8 +722,8 @@ const T={
     deleted:'Task deleted',undo:'Undo',added:'Task added',updated:'Task updated',
     emptyT:{all:'No tasks yet',alarm:'No scheduled tasks',high:'Nothing urgent',done:'Nothing completed yet'},
     emptyS:{all:'Tap “New Task” to add your first one.',alarm:'Turn on “Alarm at a set time” when adding a task.',high:'Nice — nothing urgent right now.',done:'Finish a task and it will show up here.'},
-    msg0:'Nothing planned for today — add a task to start.',msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for today is finished.',
-    sample:'Sample tasks to try things out — edit or delete them.',
+msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for today is finished.',
+    sample:'These are sample tasks to explore the app.',sampleDel:'Delete sample tasks',sampleGone:'Sample tasks deleted.',
     focusLbl:'Focus session',start:'Start',pause:'Pause',resume:'Resume',reset:'Reset',min:'min',close:'Close',
     running:'Focusing',paused:'Paused',ready:'Ready',finished:'Session complete',markDone:'Mark as completed',focusDone:'Focus session finished',
     needTime:'Turn on the alarm and set a time to send this task to iPhone.',icsSaved:'Calendar file ready — open it on iPhone and tap “Add”.',
@@ -676,11 +732,21 @@ const T={
     jsonTitle:'Backup (JSON)',jsonHint:'This view can’t download files. Copy the text and save it as a .json file to import later from the menu.',
     copy:'Copy text',copied:'Copied',copyFail:'Couldn’t copy — select the text manually.',doneBtn:'Done',
     sendAll:'Send all alarms to iPhone',sound:'Alarm sound',testSound:'Test sound',soundOff:'Alarm sound is off — turn it on in the menu.',soundOnT:'Alarm sound on',soundOffT:'Alarm sound off',
-    exportJ:'Export JSON backup',importJ:'Import JSON backup',clearDone:'Delete completed',resetS:'Restore sample tasks',
+    exportJ:'Export JSON backup',importJ:'Import JSON backup',clearDone:'Delete completed',resetS:'Add sample tasks',tour:'Welcome tour',
     noAlarms:'No upcoming tasks with a set time.',exported:'Backup saved.',imported:n=>`Imported ${n} task${n===1?'':'s'}.`,badFile:'That file isn’t a valid backup from this app.',
-    cleared:n=>`Deleted ${n} completed task${n===1?'':'s'}.`,resetDone:'Sample tasks restored.',nothing:'No completed tasks.',
+    cleared:n=>`Deleted ${n} completed task${n===1?'':'s'}.`,resetDone:'Sample tasks added.',nothing:'No completed tasks.',
     missed:'Missed',nowDue:'Due now',more:n=>`+${n} more alert${n===1?'':'s'}`,dismiss:'Close',next:'Next',
     calName:'My Daily Tasks',calCat:'Category',calPri:'Priority',
+    qLbl:'Today’s message',
+    quotes:['Small steps every day add up to big change.','Start with what matters most; the rest will follow.','Don’t wait for motivation — start, and it will come.','Finishing one task beats planning ten.','Plan your day before it plans you.','Progress over perfection.','Focus on what you can do today.','Every ✓ is a small win.','Lighten your list, sharpen your focus.','Today is a fresh page — fill it with what matters.'],
+    wTitle:'Start your day here',wTips:['Tap “New Task” and write what you want to get done.','Pick a date: today, tomorrow, in a week… or any day.','Turn on the alarm for a reminder, and tap the circle when it’s done.'],
+    wAdd:'Add your first task',wSample:'Try with sample tasks',
+    onb:{skip:'Skip',next:'Next',start:'Get started',installed:'You’re already using My Tasks as an app ✓ — you’re all set.',
+      slides:[
+        {i:'i-sweep',c:'var(--blue)',h:'Your day starts with a small step',p:'My Tasks keeps your day calm and organised: write what you want to do, give it a time, and let the app remind you. No account, no sign-up — your tasks stay on your device only.'},
+        {i:'i-plus',c:'var(--green)',h:'How it works',l:['Tap “New Task” and type a title.','Pick a date: today, tomorrow, in a week… or any day.','Turn on the alarm and set a time if you want a reminder.','Tap the circle when it’s done and watch today’s ring fill up.']},
+        {i:'i-alarm',c:'var(--orange)',h:'Alarms and focus',l:['The “iOS” button on each task sends it to Clock as an alarm, or to Calendar.','For Clock alarms, set up one shortcut once — the illustrated guide is under ? at the top.','The “Focus” button starts a timer so you can finish the task without distractions.']},
+        {i:'i-phone',c:'var(--indigo)',h:'Install it as an app',install:true,p:'It opens full-screen with its own icon, and works even offline.',l:['Open the link in Safari.','Tap the Share button (the square with an arrow).','Choose “Add to Home Screen”, then “Add”.']}]},
     themeL:'Appearance',dark:'Dark',light:'Light',guideL:'Send to iPhone guide',moreL:'More',
     guideT:'Send to iPhone',
     gTabs:['Clock alarm','Calendar','Laptop'],
@@ -742,7 +808,7 @@ const LATE_MS=30*60000,DAY_MS=864e5;
 const SC_NAME='Muhammi Alarms';
 
 /* ================= helpers & storage ================= */
-const K={tasks:'mdt.tasks.v1',theme:'mdt.theme',lang:'mdt.lang',filter:'mdt.filter',sound:'mdt.sound',fired:'mdt.fired',scReady:'mdt.scReady'};
+const K={tasks:'mdt.tasks.v1',theme:'mdt.theme',lang:'mdt.lang',filter:'mdt.filter',sound:'mdt.sound',fired:'mdt.fired',scReady:'mdt.scReady',onb:'mdt.onboarded'};
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -793,7 +859,8 @@ function seed(){
   return T[lang].samples.map((s,i)=>sanitize({...s,date:addDays(td,s.day),id:'s'+i+uid(),created:now-i*1000,armed:now,sample:true}));
 }
 let tasks=store.get(K.tasks,null);
-if(Array.isArray(tasks))tasks=tasks.map(sanitize).filter(Boolean);else tasks=seed();
+const firstRun=!Array.isArray(tasks);
+tasks=firstRun?[]:tasks.map(sanitize).filter(Boolean);
 const save=()=>store.set(K.tasks,tasks);
 save();
 
@@ -857,11 +924,14 @@ function applyLang(){
   $('mExport').firstElementChild.textContent=t('exportJ');$('mImport').firstElementChild.textContent=t('importJ');
   $('mClearDone').firstElementChild.textContent=t('clearDone');$('mReset').firstElementChild.textContent=t('resetS');
   $('fLbl').textContent=t('focusLbl');$('fDoneL').textContent=t('markDone');$('fReset').textContent=t('reset');$('fClose').setAttribute('aria-label',t('close'));
-  $('sampleNote').textContent=t('sample');
+  $('sampleT').textContent=t('sample');$('sampleDel').textContent=t('sampleDel');
+  $('wTitle').textContent=t('wTitle');$('wAddL').textContent=t('wAdd');$('wTour').textContent=t('tour');$('wSample').textContent=t('wSample');
+  $('mTour').firstElementChild.textContent=t('tour');
   $('mSound').setAttribute('aria-checked',soundOn);
   buildFilters();buildGuide();applyTheme();
   if(sheet.open)fillSheet();
   if(focusState.id)renderFocus();
+  if(!$('onb').hidden)renderOnb();
   if(bannerQ.length)renderBanner();
   render();
 }
@@ -923,11 +993,21 @@ function render(){
     const head=(name?name+' · ':'')+shortDate(d)+(over?' · '+t('overdue'):'');
     return `<h3 class="day-h${cls}"><span>${esc(head)}</span><small>${list.filter(x=>x.done).length}/${list.length}</small></h3><ul class="list">${list.map(taskHTML).join('')}</ul>`;
   }).join('');
-  $('empty').hidden=v.length>0;
+  const none=!tasks.length;
+  $('welcome').hidden=!none;$('secH').hidden=none;
+  $('empty').hidden=none||v.length>0;
+  if(none){
+    $('wQuote').innerHTML=`<small>${esc(t('qLbl'))}</small>${esc(quoteOfDay())}`;
+    $('wTips').innerHTML=t('wTips').map((x,i)=>`<li><span class="num">${i+1}</span><span>${esc(x)}</span></li>`).join('');
+  }
   $('emptyT').textContent=t('emptyT')[filter];$('emptyS').textContent=t('emptyS')[filter];
   $('listTitle').textContent=t('l_'+filter);$('listCount').textContent=t('count')(v.length);
   $('sampleNote').hidden=!tasks.some(x=>x.sample);
   refreshCounts();updateSummary();
+}
+function quoteOfDay(){
+  const q=t('quotes'),d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+  return q[n%q.length];
 }
 let lastPct=null;
 function updateSummary(){
@@ -939,7 +1019,7 @@ function updateSummary(){
   $('ringVal').style.stroke=pct===100?'var(--green)':pct>=50?'var(--blue)':'var(--orange)';
   if(pct===100&&lastPct!==null&&lastPct<100){const r=$('ring');r.classList.remove('full');void r.offsetWidth;r.classList.add('full')}
   lastPct=pct;
-  $('msg').textContent=!total?t('msg0'):pct===100?t('msgF'):t('msgP')(pct);
+  $('msg').textContent=!total?(tasks.length?quoteOfDay():''):pct===100?t('msgF'):t('msgP')(pct);
 }
 
 /* ================= list actions ================= */
@@ -1204,9 +1284,77 @@ $('mClearDone').addEventListener('click',()=>{
   const snap=tasks.slice();tasks=tasks.filter(x=>!x.done);save();render();
   withUndo(t('cleared')(n),snap);
 });
-$('mReset').addEventListener('click',()=>{
-  closeMenu();const snap=tasks.slice();tasks=seed();save();render();
+function addSamples(){
+  const snap=tasks.slice();tasks=tasks.concat(seed());save();render();
   withUndo(t('resetDone'),snap);
+}
+$('mReset').addEventListener('click',()=>{closeMenu();addSamples()});
+$('mTour').addEventListener('click',()=>{closeMenu();openOnb()});
+$('wSample').addEventListener('click',addSamples);
+$('wTour').addEventListener('click',()=>openOnb());
+$('wAdd').addEventListener('click',()=>openSheet(null,false));
+$('sampleDel').addEventListener('click',()=>{
+  const snap=tasks.slice();tasks=tasks.filter(x=>!x.sample);save();render();
+  withUndo(t('sampleGone'),snap);
+});
+
+/* ================= onboarding ================= */
+let onbIdx=0,onbTimer=0;
+const isStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function renderOnb(){
+  const o=t('onb');
+  const langSlide=`<section class="slide"><div class="s-art" style="background:var(--teal)"><svg><use href="#i-globe"/></svg></div><h2>اختر لغتك<br>Choose your language</h2><div class="langs">${[['ar','العربية'],['en','English']].map(([k,n])=>`<button type="button" data-lang="${k}" lang="${k}" aria-pressed="${lang===k}">${n}</button>`).join('')}</div></section>`;
+  const slides=o.slides.map(sl=>{
+    const done=sl.install&&isStandalone();
+    const p=done?o.installed:sl.p;
+    const list=done||!sl.l?'':`<ol>${sl.l.map((x,i)=>`<li><span class="num">${i+1}</span><span>${esc(x)}</span></li>`).join('')}</ol>`;
+    return `<section class="slide"><div class="s-art" style="background:${sl.c}"><svg><use href="#${sl.i}"/></svg></div><h2>${esc(sl.h)}</h2>${sl.install?list+(p?`<p>${esc(p)}</p>`:''):(p?`<p>${esc(p)}</p>`:'')+list}</section>`;
+  });
+  $('onbTrack').innerHTML=langSlide+slides.join('');
+  $('onbDots').innerHTML=Array.from({length:slides.length+1},()=>'<i></i>').join('');
+  $('onbSkip').textContent=o.skip;
+  goOnb(onbIdx,false);
+}
+function updateOnbFoot(){
+  const n=$('onbTrack').children.length,last=onbIdx===n-1;
+  [...$('onbDots').children].forEach((d,i)=>d.classList.toggle('on',i===onbIdx));
+  $('onbNext').textContent=last?t('onb').start:t('onb').next;
+  $('onbSkip').style.visibility=last?'hidden':'visible';
+}
+function goOnb(i,smooth){
+  const sl=$('onbTrack').children;
+  onbIdx=Math.max(0,Math.min(i,sl.length-1));
+  sl[onbIdx].scrollIntoView({behavior:smooth?'smooth':'auto',inline:'center',block:'nearest'});
+  updateOnbFoot();
+}
+function openOnb(){
+  onbIdx=0;$('onb').hidden=false;renderOnb();
+  requestAnimationFrame(()=>{goOnb(0,false);$('onbNext').focus()});
+}
+function finishOnb(){
+  store.set(K.onb,true);$('onb').hidden=true;$('fab').focus();
+}
+$('onbTrack').addEventListener('scroll',()=>{
+  clearTimeout(onbTimer);
+  onbTimer=setTimeout(()=>{
+    const tr=$('onbTrack').getBoundingClientRect(),c=tr.left+tr.width/2;
+    const i=[...$('onbTrack').children].findIndex(el=>{const r=el.getBoundingClientRect();return r.left<=c&&r.right>=c});
+    if(i>=0&&i!==onbIdx){onbIdx=i;updateOnbFoot()}
+  },80);
+},{passive:true});
+$('onbTrack').addEventListener('click',e=>{
+  const b=e.target.closest('[data-lang]');if(!b)return;
+  lang=b.dataset.lang;store.set(K.lang,lang);applyLang();
+  setTimeout(()=>goOnb(1,true),250);
+});
+$('onbNext').addEventListener('click',()=>{if(onbIdx===$('onbTrack').children.length-1)finishOnb();else goOnb(onbIdx+1,true)});
+$('onbSkip').addEventListener('click',finishOnb);
+document.addEventListener('keydown',e=>{
+  if($('onb').hidden)return;
+  const rtl=document.documentElement.dir==='rtl';
+  if(e.key==='Escape')finishOnb();
+  else if(e.key===(rtl?'ArrowLeft':'ArrowRight'))goOnb(onbIdx+1,true);
+  else if(e.key===(rtl?'ArrowRight':'ArrowLeft'))goOnb(onbIdx-1,true);
 });
 
 /* ================= guide with illustrated steps ================= */
@@ -1430,7 +1578,7 @@ $('fDone').addEventListener('click',()=>{
 
 /* ================= keyboard ================= */
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape')return;
+  if(e.key!=='Escape'||!$('onb').hidden)return;
   if(menuOpen){closeMenu();return}
   if($('focus').classList.contains('open')){closeFocus();return}
   const top=openSheets[openSheets.length-1];if(top)hideSheet(top);
@@ -1439,6 +1587,7 @@ document.addEventListener('keydown',e=>{
 /* ================= boot ================= */
 applyLang();
 checkAlarms();
+if(!tasks.length&&!store.get(K.onb,false))openOnb();
 if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
