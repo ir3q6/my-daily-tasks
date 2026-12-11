@@ -695,7 +695,7 @@ msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحس
       clock:'الإرسال المباشر يعمل عند فتح «مهامي» من Safari أو من الشاشة الرئيسية (مثل رابط GitHub Pages)، ولا يعمل داخل معاينة Claude. أسماء الإجراءات قد تختلف قليلًا حسب إصدار iOS ولغته — ابحث بالاسم الإنجليزي بين القوسين.',
       cal:'إذا فُتح الملف كنص، احفظه في «الملفات» أولًا ثم اضغط عليه هناك.',
       lap:'تطبيق «المنبهات والساعة» في ويندوز لا يستورد ملفات، لذلك تذكيرات التقويم هي الطريقة على ويندوز.'},
-    ctaSend:n=>`جهّزت الاختصار — أرسل ${n===1?'المنبه':n+' منبهات'} الآن`,ctaReady:'جهّزت الاختصار',readyMsg:'الاختصار جاهز ✓',readyOk:'تم — زر «منبه الساعة» يرسل مباشرة الآن.',
+    ctaSend:n=>`جهّزت الاختصار — أرسل ${n===1?'المنبه':n+' منبهات'} الآن`,ctaReady:'جهّزت الاختصار',readyMsg:'الاختصار جاهز ✓ — من الآن كل مهمة بمنبه تحفظها (خلال 24 ساعة) تنضاف للساعة تلقائيًا.',readyOk:'تم — المنبهات تنضاف للساعة تلقائيًا عند الحفظ.',
     fastH:'الطريقة السريعة',fastTag:'تلقائي',fastP:'في iOS 26 مع Apple Intelligence تسمّي الاختصار أولًا، ثم تلصق الكود والآيفون يبني الخطوات بنفسه. إذا لم تظهر لك خانة الوصف، استخدم الخطوات المصوّرة بالأسفل.',
     fastSteps:['انسخ الاسم، ثم افتح «الاختصارات» واضغط + لإنشاء اختصار جديد فارغ:','سمِّه أولًا: اضغط على اسمه بالأعلى ← Rename ← الصق <b dir="ltr">Muhammi Alarms</b> ← Done.','بعد التسمية انسخ الكود الجاهز:','داخل الاختصار نفسه الصق الكود في خانة الوصف بالأسفل (Describe a change) وأرسله، والآيفون يضيف الخطوات بنفسه.','تأكد أن الإجراءات تشبه هذا (وامسح أي «Find» أو «Show alarms» زائد):','جرّبه: هذا الزر يضيف منبهًا بعد دقيقتين.'],
     copyPrompt:'نسخ الكود',openSc:'افتح الاختصارات',copyNameS:'نسخ الاسم',manualH:'أو يدويًا خطوة بخطوة',testBtn:'إرسال منبه تجريبي بعد دقيقتين',testName:'اختبار مهامي',
@@ -792,7 +792,7 @@ msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for to
       clock:'Sending directly works when My Tasks is opened from Safari or the Home Screen (for example your GitHub Pages link), not inside the Claude preview. Action names can differ slightly by iOS version.',
       cal:'If the file opens as text, save it to Files first, then tap it there.',
       lap:'The Windows Alarms & Clock app can’t import files, so calendar reminders are the way to go on Windows.'},
-    ctaSend:n=>`Shortcut ready — send ${n===1?'the alarm':n+' alarms'} now`,ctaReady:'I’ve set up the shortcut',readyMsg:'Shortcut ready ✓',readyOk:'Done — “Clock alarm” now sends directly.',
+    ctaSend:n=>`Shortcut ready — send ${n===1?'the alarm':n+' alarms'} now`,ctaReady:'I’ve set up the shortcut',readyMsg:'Shortcut ready ✓ — from now on, every task you save with an alarm (within 24 hours) goes to Clock automatically.',readyOk:'Done — alarms now go to Clock automatically when you save.',
     fastH:'The fast way',fastTag:'Automatic',fastP:'On iOS 26 with Apple Intelligence, you name the shortcut first, then paste the code and iPhone builds the steps itself. If you don’t see the describe box, use the illustrated steps below.',
     fastSteps:['Copy the name, then open Shortcuts and tap + to make a new empty shortcut:','Name it first: tap its name at the top → Rename → paste <b>Muhammi Alarms</b> → Done.','Once it’s named, copy the ready-made code:','Inside that shortcut, paste the code into the describe box at the bottom (Describe a change) and send it; iPhone adds the steps itself.','Check the actions look like this (delete any extra “Find” or “Show alarms”):','Test it: this button adds an alarm two minutes from now.'],
     copyPrompt:'Copy code',openSc:'Open Shortcuts',copyNameS:'Copy name',manualH:'Or by hand, step by step',testBtn:'Send a test alarm in 2 minutes',testName:'My Tasks test',
@@ -1141,15 +1141,21 @@ function submitSheet(){
   }
   const alarm=$('fAlarm').checked&&/^\d\d:\d\d$/.test($('fTime').value);
   const data={title,cat:sheet.cat,pri:sheet.pri,date:$('fDate').value||todayYmd(),alarm,time:alarm?$('fTime').value:'',pre:alarm?sheet.pre:0,notes:$('fNotes').value.trim(),armed:Date.now()};
+  let x,changed=true;
   if(sheet.editing){
-    const x=tasks.find(y=>y.id===sheet.editing);
-    if(x)Object.assign(x,data,{sample:false});
+    x=tasks.find(y=>y.id===sheet.editing);
+    if(x){
+      changed=['title','date','alarm','time','pre'].some(k=>x[k]!==data[k]);
+      Object.assign(x,data,{sample:false});
+    }
     toast(t('updated'));
   }else{
-    tasks.push(sanitize({...data,id:uid(),created:Date.now(),done:false}));
+    x=sanitize({...data,id:uid(),created:Date.now(),done:false});
+    tasks.push(x);
     toast(t('added'));
   }
   save();hideSheet($('taskSheet'));render();
+  if(x&&alarm&&changed&&scReady){const {lines}=clockLines([x]);if(lines.length)runShortcut(lines)}
 }
 $('tsSave').addEventListener('click',submitSheet);
 $('taskForm').addEventListener('submit',e=>{e.preventDefault();submitSheet()});
@@ -1230,7 +1236,7 @@ function openSend(list,single){
 $('sdClock').addEventListener('click',()=>{hideSheet($('sendSheet'));sendToClock(sendList,sendSingle)});
 $('sdCal').addEventListener('click',()=>{hideSheet($('sendSheet'));sendToCalendar(sendList,sendSingle)});
 $('sdHow').addEventListener('click',()=>{hideSheet($('sendSheet'));openGuide('clock')});
-function sendToClock(list,single){
+function clockLines(list){
   const now=Date.now(),lines=[];let later=0;
   for(const x of list){
     if(!x.alarm||x.done)continue;
@@ -1240,6 +1246,10 @@ function sendToClock(list,single){
     const d=new Date(alertAt);
     lines.push(`${pad(d.getHours())}:${pad(d.getMinutes())} ${x.title.replace(/\s+/g,' ')}`);
   }
+  return {lines,later};
+}
+function sendToClock(list,single){
+  const {lines,later}=clockLines(list);
   if(!lines.length){
     if(single&&!list[0].alarm){toast(t('needTime'));openSheet(list[0],true)}
     else toast(later?t('tooFar'):t('noClock'));
