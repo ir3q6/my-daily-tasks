@@ -11,6 +11,9 @@
 <meta name="apple-mobile-web-app-title" content="مهامي">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1148,8 +1151,9 @@ function sendToClock(list,single){
 }
 function runShortcut(lines){
   const top=window.top===window,web=/^https?:$/.test(location.protocol);
+  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   const q=`name=${encodeURIComponent(SC_NAME)}&input=text&text=${encodeURIComponent(lines.join('\n'))}`;
-  const url=top&&web?`shortcuts://x-callback-url/run-shortcut?${q}&x-success=${encodeURIComponent(location.href)}`:`shortcuts://run-shortcut?${q}`;
+  const url=top&&web&&!standalone?`shortcuts://x-callback-url/run-shortcut?${q}&x-success=${encodeURIComponent(location.href)}`:`shortcuts://run-shortcut?${q}`;
   const a=document.createElement('a');a.href=url;a.target='_top';a.rel='noopener';
   document.body.appendChild(a);a.click();a.remove();
   toast(t('clockSent')(lines.length)+(top?'':t('iframeNote')));
@@ -1435,6 +1439,9 @@ document.addEventListener('keydown',e=>{
 /* ================= boot ================= */
 applyLang();
 checkAlarms();
+if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 }
 </script>
 </body>
