@@ -224,6 +224,23 @@ main{flex:1;padding:6px 16px 130px}
 .wide-btn:disabled{opacity:.4}
 #vModeSeg{margin-bottom:14px}
 .wz{margin-bottom:8px}
+.mic-mode{display:block;margin:-6px auto 12px;font-size:13px;color:var(--blue);font-weight:500}
+.mic-mode[hidden]{display:none}
+.wz.live .wz-card #vTextGrp{box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 55%,transparent);animation:livePulse 1.6s ease-in-out infinite}
+@keyframes livePulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 18%,transparent)}}
+@media (prefers-reduced-motion:reduce){.wz.live .wz-card #vTextGrp{animation:none}}
+.summary{position:relative}
+.read-day{position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:15px}
+.next-up{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:12px 14px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);text-align:start}
+.next-up[hidden]{display:none}
+.next-up .ibox{background:var(--orange)}
+.next-up div{flex:1}
+.next-up small{display:block;font-size:12px;color:var(--orange);font-weight:600}
+.next-up b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.next-up em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink2);font-size:15px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:fall 1.6s cubic-bezier(.25,.6,.5,1) forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r));opacity:.9}}
 .wz-top{display:flex;align-items:center;gap:12px;margin:2px 2px 12px}
 .wz-steps{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .wz-steps i{height:5px;border-radius:5px;background:var(--fill2);transition:background-color .3s}
@@ -537,6 +554,7 @@ a.cp{text-decoration:none}
 
   <main>
     <section class="card summary" aria-live="polite">
+      <button type="button" class="read-day" id="readDay"></button>
       <div class="ring" id="ring">
         <svg viewBox="0 0 104 104"><circle class="trk" cx="52" cy="52" r="44" fill="none" stroke-width="11"/><circle class="val" id="ringVal" cx="52" cy="52" r="44" fill="none" stroke-width="11" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="276.46"/></svg>
         <b><span><span id="pct">0%</span><small id="pctLbl"></small></span></b>
@@ -549,6 +567,7 @@ a.cp{text-decoration:none}
       </div>
     </section>
     <p class="summary-msg" id="msg"></p>
+    <button type="button" class="next-up" id="nextUp" hidden></button>
 
     <div class="seg" id="filters" role="tablist"></div>
 
@@ -675,6 +694,7 @@ a.cp{text-decoration:none}
   </div>
   <div class="sh-body">
     <div class="seg" id="vModeSeg"></div>
+    <button type="button" class="mic-mode" id="vMicMode"></button>
     <div class="v-top" id="vTop"><button type="button" class="v-mic" id="vMic"><svg><use href="#i-mic"/></svg></button><p id="vState" aria-live="polite"></p></div>
     <div class="wz" id="wz" hidden>
       <div class="wz-top"><div class="wz-steps" id="wzSteps"></div><button type="button" class="wz-spk" id="wzSpeak"></button></div>
@@ -755,8 +775,8 @@ const T={
     alarm:'منبّه في وقت محدد',time:'الوقت',pre:'التنبيه المسبق',
     cats:{work:'عمل',study:'دراسة',personal:'شخصي',health:'صحة'},
     pris:{low:'عادي',med:'متوسط',high:'عاجل'},
-    pres:{0:'في الوقت',5:'5 د',15:'15 د',30:'30 د'},
-    preLong:{0:'عند الموعد',5:'قبل 5 دقائق',15:'قبل 15 دقيقة',30:'قبل 30 دقيقة'},
+    pres:{0:'في الوقت',5:'5 د',15:'15 د',30:'30 د',60:'ساعة'},
+    preLong:{0:'عند الموعد',5:'قبل 5 دقائق',15:'قبل 15 دقيقة',30:'قبل 30 دقيقة',60:'قبل ساعة'},
     alarmHint:'يرن التنبيه هنا ما دام التطبيق مفتوحًا، ويظهر فور فتحه إن فاتك اليوم. لتنبيه أصلي على الآيفون اضغط زر «iOS» في بطاقة المهمة.',
     del:'حذف المهمة',focus:'تركيز',edit:'تعديل',deleteA:'حذف',
     deleted:'تم حذف المهمة',undo:'تراجع',added:'أُضيفت المهمة',updated:'تم تحديث المهمة',
@@ -825,14 +845,18 @@ msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحس
     lRep:'التكرار',rep:{none:'لا يتكرر',daily:'كل يوم',work:'أيام الدوام',custom:'مخصص'},repDaily:'كل يوم',repWork:'أيام الدوام',
     mRoutine:'روتين يومي بالصوت',vRoutine:'روتين — كرّرها كل يوم',vRep:'التكرار',vQn:n=>`هل هذه المهام (${n}) ما تريده؟`,vSaveAll:n=>`نعم، احفظ الكل (${n})`,
     vRoutineEx:'قل روتينك كامل وافصل بين المهام بكلمة «بعدين» أو بفاصلة، مثلًا: «6 الصبح رياضة، 8 الدوام، الساعة 2 الظهر غدا، 10 بالليل نوم». وتقدر تقول «كل يوم» أو «كل أحد وثلاثاء» أو «أيام الدوام».',
+    greet:['صباح الخير','نهارك سعيد','مساء الخير','ليلة هادئة'],streak:n=>`${n} أيام متتالية`,nextL:'التالي',nowSoon:'الآن',inHM:(h,m)=>h?`بعد ${h} س${m?` و${m} د`:''}`:`بعد ${m} د`,
+    readDayL:'اقرأ لي يومي',sayCount:(n,d)=>n?`عندك اليوم ${n} ${n===1?'مهمة':n===2?'مهمتان':n<=10?'مهام':'مهمة'}، أنجزت منها ${d}`:'ليس عندك مهام اليوم',sayAt:x=>`الساعة ${x}: `,sayAllDone:'أحسنت، أنجزت كل مهامك اليوم!',noVoice:'القراءة بالصوت غير متاحة على هذا الجهاز',
+    repWeekly:'كل أسبوع',wzLive:'🎤 أستمع… تكلّم',wzTapMic:'🎤 اضغط هنا وتكلّم',micToKb:'المايك ما يشتغل؟ استخدم ميكروفون لوحة المفاتيح',micToDirect:'جرّب المايك المباشر',
+    wzSay:o=>`${o.when}، ${o.time}${o.rep?'، '+o.rep:''}، ${o.title}، ${o.pri}. هل أحفظها؟`,wzIn:m=>m<60?`بعد ${m} د`:m===60?'بعد ساعة':`بعد ${m/60} ساعات`,
     vModes:{guide:'سؤال وجواب',free:'جملة واحدة'},wzPh:'هنا يظهر كلامك',
-    wzQ:{day:'أي يوم؟',time:'ما الوقت؟',pri:'ما الأولوية؟',name:'ما اسم المهمة؟',ok:'هل أحفظها؟'},
-    wzH:{day:'مثلًا: اليوم، باجر، الخميس، بعد أسبوع، كل يوم',time:'مثلًا: 5 العصر، 7 ونص الصبح — أو قل «بدون»',pri:'عادي، متوسط، أو عاجل',name:'مثلًا: موعد الطبيب',ok:'قل «نعم» للحفظ، أو «لا» للتعديل'},
+    wzQ:{day:'أي يوم؟',time:'ما الوقت؟',pre:'متى أنبّهك قبلها؟',rep:'تتكرر؟',cat:'ما تصنيفها؟',pri:'ما الأولوية؟',name:'ما اسم المهمة؟',ok:'هل أحفظها؟'},
+    wzH:{day:'مثلًا: اليوم، باجر، الخميس، بعد أسبوع، كل يوم',time:'مثلًا: 5 العصر، 7 ونص الصبح، بعد ساعتين — أو قل «بدون»',pre:'مثلًا: قبل ربع ساعة، قبل ساعة، بالوقت',rep:'مرة وحدة، كل يوم، أيام الدوام، كل أحد وثلاثاء',cat:'عمل، دراسة، شخصي، صحة',pri:'عادي، متوسط، أو عاجل',name:'مثلًا: موعد الطبيب',ok:'قل «نعم» للحفظ، أو «لا» للتعديل'},
     wzStep:(i,n)=>`السؤال ${i} من ${n}`,wzRetry:'لم أفهم، أعد من فضلك',wzListen:'🎤 تكلّم الآن… (زر المايك أسفل لوحة المفاتيح)',wzPause:'عندما تسكت 3 ثوانٍ أنتقل للسؤال التالي',
     tapHint:'اضغط على أي مهمة لتظهر خياراتها: تركيز، إرسال، تعديل، حذف',wzTap:'👆 اضغط هنا، ثم زر 🎤 في لوحة المفاتيح',wzSpk:'قراءة الأسئلة بصوت',wzBack:'رجوع',wzNext:'التالي',wzIn1h:'بعد ساعة',
     voiceL:'إضافة بالصوت',vTitle:'إضافة بالصوت',vPh:'مثال: ذكرني باجر الساعة 5 العصر أروح للطبيب',
     vEx:'قل مثلًا: «بعد نص ساعة طفّي الفرن» · «اجتماع يوم الخميس الساعة 10 ونص الصبح وذكرني قبلها بربع ساعة» · «باجر 7 الصبح رياضة». تقدر تكتب أو تعدّل النص هنا أيضًا.',
-    vSt:{idle:'اضغط الميكروفون وتكلّم',listen:'أستمع… تكلّم الآن',done:'راجع التفاصيل بالأسفل',nospeech:'لم أسمع شيئًا — اضغط الميكروفون وحاول مرة أخرى',denied:'الميكروفون غير مسموح — اسمح به من الإعدادات، أو اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',err:'تعذّر التعرّف على الصوت — اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',kb:'اضغط زر الميكروفون 🎤 في لوحة المفاتيح وتكلّم، ثم اضغط «تم». إذا لم يظهر: الإعدادات ← عام ← لوحة المفاتيح ← فعّل «الإملاء».'},
+    vSt:{srOff:'المايك المباشر ما اشتغل على هذا الجهاز — اضغط على المربع واستخدم ميكروفون لوحة المفاتيح 🎤',idle:'اضغط الميكروفون وتكلّم',listen:'أستمع… تكلّم الآن',done:'راجع التفاصيل بالأسفل',nospeech:'لم أسمع شيئًا — اضغط الميكروفون وحاول مرة أخرى',denied:'الميكروفون غير مسموح — اسمح به من الإعدادات، أو اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',err:'تعذّر التعرّف على الصوت — اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',kb:'اضغط زر الميكروفون 🎤 في لوحة المفاتيح وتكلّم، ثم اضغط «تم». إذا لم يظهر: الإعدادات ← عام ← لوحة المفاتيح ← فعّل «الإملاء».'},
     vQ:'هل هذا ما تريده؟',vTask:'المهمة',vDay:'التاريخ',vTime:'المنبه',vNoAlarm:'بدون منبه',vPre:'تنبيه مسبق',vNoTitle:'لم أفهم اسم المهمة — أضفه في النص',
     vYes:'نعم، احفظ',addedN:n=>`أُضيفت ${n} مهام`,vDefTitle:'منبه',vEdit:'تعديل',vAgain:'إعادة',
     resetSc:'إعادة الإعداد',clockAll:'إرسال كل المنبهات إلى الساعة',ctaCal:'إرسال الكل إلى التقويم',ctaLap:'تنزيل ملف التقويم',
@@ -865,8 +889,8 @@ msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحس
     alarm:'Alarm at a set time',time:'Time',pre:'Pre-alert',
     cats:{work:'Work',study:'Study',personal:'Personal',health:'Health'},
     pris:{low:'Low',med:'Medium',high:'High'},
-    pres:{0:'At time',5:'5 min',15:'15 min',30:'30 min'},
-    preLong:{0:'At time of event',5:'5 minutes before',15:'15 minutes before',30:'30 minutes before'},
+    pres:{0:'At time',5:'5 min',15:'15 min',30:'30 min',60:'1 hr'},
+    preLong:{0:'At time of event',5:'5 minutes before',15:'15 minutes before',30:'30 minutes before',60:'1 hour before'},
     alarmHint:'The alert rings here while the app is open, and shows as soon as you open it if you missed it today. For a native iPhone alert, tap “iOS” on the task card.',
     del:'Delete Task',focus:'Focus',edit:'Edit',deleteA:'Delete',
     deleted:'Task deleted',undo:'Undo',added:'Task added',updated:'Task updated',
@@ -935,14 +959,18 @@ msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for to
     lRep:'Repeat',rep:{none:'Never',daily:'Daily',work:'Weekdays',custom:'Custom'},repDaily:'Every day',repWork:'Weekdays',
     mRoutine:'Daily routine by voice',vRoutine:'Routine — repeat every day',vRep:'Repeat',vQn:n=>`Are these ${n} tasks what you want?`,vSaveAll:n=>`Yes, save all (${n})`,
     vRoutineEx:'Say your whole routine, separating tasks with “then” or a comma, e.g. “6 am gym, 8 am work, 2 pm lunch, 10 pm sleep”. You can also say “every day”, “every Monday and Wednesday” or “weekdays”.',
+    greet:['Good morning','Good afternoon','Good evening','Good night'],streak:n=>`${n}-day streak`,nextL:'Next',nowSoon:'now',inHM:(h,m)=>h?`in ${h}h${m?` ${m}m`:''}`:`in ${m}m`,
+    readDayL:'Read my day aloud',sayCount:(n,d)=>n?`You have ${n} task${n===1?'':'s'} today and you've done ${d}`:'You have no tasks today',sayAt:x=>`At ${x}: `,sayAllDone:'Well done, everything for today is finished!',noVoice:'Reading aloud isn’t available on this device',
+    repWeekly:'Weekly',wzLive:'🎤 Listening… speak',wzTapMic:'🎤 Tap here and speak',micToKb:'Mic not working? Use the keyboard mic',micToDirect:'Try the direct mic',
+    wzSay:o=>`${o.when}, ${o.time}${o.rep?', '+o.rep:''}, ${o.title}, ${o.pri}. Shall I save it?`,wzIn:m=>m<60?`in ${m} min`:m===60?'in 1 hour':`in ${m/60} hours`,
     vModes:{guide:'Step by step',free:'One sentence'},wzPh:'What you say appears here',
-    wzQ:{day:'Which day?',time:'What time?',pri:'What priority?',name:'What’s the task called?',ok:'Shall I save it?'},
-    wzH:{day:'e.g. today, tomorrow, Thursday, in a week, every day',time:'e.g. 5 pm, 7:30 am — or say “none”',pri:'Low, medium or high',name:'e.g. Doctor appointment',ok:'Say “yes” to save or “no” to edit'},
+    wzQ:{day:'Which day?',time:'What time?',pre:'How early should I remind you?',rep:'Does it repeat?',cat:'Which category?',pri:'What priority?',name:'What’s the task called?',ok:'Shall I save it?'},
+    wzH:{day:'e.g. today, tomorrow, Thursday, in a week, every day',time:'e.g. 5 pm, 7:30 am, in 2 hours — or say “none”',pre:'e.g. 15 minutes before, an hour before, on time',rep:'Once, every day, weekdays, every Sunday and Tuesday',cat:'Work, study, personal, health',pri:'Low, medium or high',name:'e.g. Doctor appointment',ok:'Say “yes” to save or “no” to edit'},
     wzStep:(i,n)=>`Question ${i} of ${n}`,wzRetry:'I didn’t get that — please say it again',wzListen:'🎤 Speak now… (mic key at the bottom of the keyboard)',wzPause:'After 3 seconds of silence I move to the next question',
     tapHint:'Tap a task to show its options: focus, send, edit, delete',wzTap:'👆 Tap here, then 🎤 on the keyboard',wzSpk:'Read questions aloud',wzBack:'Back',wzNext:'Next',wzIn1h:'In 1 hour',
     voiceL:'Add by voice',vTitle:'Add by Voice',vPh:'e.g. Remind me tomorrow at 5 pm to call the doctor',
     vEx:'Try: “In 30 minutes turn off the oven” · “Meeting on Thursday at 10:30 am, remind me 15 minutes before” · “Tomorrow 7 am gym”. You can also type or fix the text here.',
-    vSt:{idle:'Tap the mic and speak',listen:'Listening… speak now',done:'Check the details below',nospeech:'I didn’t hear anything — tap the mic and try again',denied:'Microphone not allowed — allow it in Settings, or tap the box and use the keyboard mic',err:'Couldn’t recognise speech — tap the box and use the keyboard mic',kb:'Tap the 🎤 mic on the keyboard and speak, then tap Done. If you don’t see it: Settings → General → Keyboard → turn on Dictation.'},
+    vSt:{srOff:'The direct mic didn’t work on this device — tap the box and use the keyboard 🎤 mic',idle:'Tap the mic and speak',listen:'Listening… speak now',done:'Check the details below',nospeech:'I didn’t hear anything — tap the mic and try again',denied:'Microphone not allowed — allow it in Settings, or tap the box and use the keyboard mic',err:'Couldn’t recognise speech — tap the box and use the keyboard mic',kb:'Tap the 🎤 mic on the keyboard and speak, then tap Done. If you don’t see it: Settings → General → Keyboard → turn on Dictation.'},
     vQ:'Is this what you want?',vTask:'Task',vDay:'Day',vTime:'Alarm',vNoAlarm:'No alarm',vPre:'Early alert',vNoTitle:'I didn’t catch the task name — add it to the text',
     vYes:'Yes, save',addedN:n=>`${n} tasks added`,vDefTitle:'Alarm',vEdit:'Edit',vAgain:'Again',
     resetSc:'Set up again',clockAll:'Send all alarms to Clock',ctaCal:'Send all to Calendar',ctaLap:'Download the calendar file',
@@ -967,7 +995,7 @@ msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for to
     ]}
 };
 const APP_TITLE='مهامي اليومية · My Daily Tasks';
-const CATS=['work','study','personal','health'],PRIS=['low','med','high'],PRES=[0,5,15,30],FILTERS=['all','alarm','high','done'];
+const CATS=['work','study','personal','health'],PRIS=['low','med','high'],PRES=[0,5,15,30,60],FILTERS=['all','alarm','high','done'];
 const CAT_ICON={work:'i-work',study:'i-study',personal:'i-personal',health:'i-health'};
 const PRI_RANK={high:0,med:1,low:2};
 const LATE_MS=30*60000,DAY_MS=864e5;
@@ -976,7 +1004,7 @@ const SC_PROMPT='Keep this shortcut named Muhammi Alarms. Make it receive text a
 const SC_EXPECT='Split [Shortcut Input] by [New Lines]\nRepeat with each item in [Split Text]\n    Get dates from [Repeat Item]\n    Create alarm for [Dates] called [Repeat Item]\nEnd Repeat';
 
 /* ================= helpers & storage ================= */
-const K={vMode:'mdt.vMode',vSpeak:'mdt.vSpeak',tasks:'mdt.tasks.v1',bak:'mdt.tasks.bak',theme:'mdt.theme',lang:'mdt.lang',filter:'mdt.filter',sound:'mdt.sound',fired:'mdt.fired',scReady:'mdt.scReady',onb:'mdt.onboarded'};
+const K={micMode:'mdt.micMode',srBroken:'mdt.srBroken',srTry:'mdt.srTry',streak:'mdt.streak',vMode:'mdt.vMode',vSpeak:'mdt.vSpeak',tasks:'mdt.tasks.v1',bak:'mdt.tasks.bak',theme:'mdt.theme',lang:'mdt.lang',filter:'mdt.filter',sound:'mdt.sound',fired:'mdt.fired',scReady:'mdt.scReady',onb:'mdt.onboarded'};
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -1076,6 +1104,8 @@ function fmtTime(hm){
   return new Intl.DateTimeFormat(loc(),{hour:'numeric',minute:'2-digit',hour12:true}).format(d);
 }
 const fmtDate=(s,opts)=>new Intl.DateTimeFormat(loc(),opts).format(parseYmd(s));
+function greet(){const h=new Date().getHours();return t('greet')[h<5?3:h<12?0:h<17?1:h<22?2:3]}
+function setToday(){$('today').textContent=`${greet()} · ${fmtToday()}`}
 const fmtToday=()=>fmtDate(todayYmd(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function dayName(s){
   const td=todayYmd();
@@ -1091,7 +1121,8 @@ function applyLang(){
   html.lang=lang;html.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('#langBtn span').forEach(s=>s.classList.toggle('on',s.dataset.l===lang));
   $('bigTitle').textContent=t('title');$('miniTitle').textContent=t('title');
-  $('today').textContent=fmtToday();
+  setToday();
+  $('readDay').textContent='🔊';$('readDay').setAttribute('aria-label',t('readDayL'));
   $('sumLbl').textContent=t('sumLbl');
   $('lTotal').textContent=t('total');$('lDone').textContent=t('done');$('lLeft').textContent=t('left');$('pctLbl').textContent=t('ofDone');
   $('fabLbl').textContent=t('add');
@@ -1202,6 +1233,42 @@ function render(){
   $('sampleNote').hidden=!tasks.some(x=>x.sample);
   refreshCounts();updateSummary();
 }
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const box=document.createElement('div');box.className='confetti';
+  const cols=['#FF3B30','#FF9500','#FFCC00','#34C759','#007AFF','#AF52DE','#FF2D55'];
+  for(let i=0;i<46;i++){const e=document.createElement('i');
+    e.style.left=Math.random()*100+'vw';e.style.background=cols[i%cols.length];
+    e.style.setProperty('--dx',(Math.random()*160-80)+'px');e.style.setProperty('--r',(Math.random()*900-450)+'deg');
+    e.style.animationDelay=Math.random()*.35+'s';box.appendChild(e)}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),2300);
+}
+/* the next thing with a time, with a live countdown */
+function updateNextUp(){
+  const now=Date.now();let best=null;
+  for(const x of tasks){if(x.done||!x.alarm)continue;const at=atLocal(x.date,x.time).getTime();if(at>now&&(!best||at<best.at))best={x,at}}
+  const el=$('nextUp');
+  if(!best||!tasks.length){el.hidden=true;return}
+  const mins=Math.round((best.at-now)/60000),h=Math.floor(mins/60),m=mins%60;
+  const left=mins<1?t('nowSoon'):mins<24*60?t('inHM')(h,m):(dayName(best.x.date)||shortDate(best.x.date));
+  el.hidden=false;el.dataset.id=best.x.id;
+  el.innerHTML=`<span class="ibox"><svg><use href="#i-alarm"/></svg></span><div><small>${esc(t('nextL'))} · ${esc(left)}</small><b dir="auto">${esc(best.x.title)}</b></div><em>${esc(fmtTime(best.x.time))}</em>`;
+}
+$('nextUp').addEventListener('click',()=>{
+  const li=document.querySelector(`#list .task[data-id="${CSS.escape($('nextUp').dataset.id||'')}"]`);
+  if(!li){filter='all';store.set(K.filter,'all');buildFilters();render();return $('nextUp').click()}
+  li.scrollIntoView({behavior:'smooth',block:'center'});
+  document.querySelectorAll('#list .task.open').forEach(x=>x.classList.remove('open'));li.classList.add('open');
+});
+/* read today's plan aloud */
+$('readDay').addEventListener('click',()=>{
+  if(window.speechSynthesis&&speechSynthesis.speaking){speechSynthesis.cancel();return}
+  const td=todayYmd(),list=tasks.filter(x=>x.date===td),left=list.filter(x=>!x.done).sort(byInDay);
+  const parts=[greet()+'.',t('sayCount')(list.length,list.length-left.length)];
+  left.forEach(x=>parts.push((x.alarm?t('sayAt')(sayTime(x.time)):'')+x.title));
+  if(list.length&&!left.length)parts.push(t('sayAllDone'));
+  if(!speakText(parts.join('. ')))toast(t('noVoice'));
+});
 function quoteOfDay(){
   const q=t('quotes'),d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
   return q[n%q.length];
@@ -1214,9 +1281,15 @@ function updateSummary(){
   $('pct').textContent=pct+'%';
   $('ringVal').style.strokeDashoffset=2*Math.PI*44*(1-pct/100);
   $('ringVal').style.stroke=pct===100?'var(--green)':pct>=50?'var(--blue)':'var(--orange)';
-  if(pct===100&&lastPct!==null&&lastPct<100){const r=$('ring');r.classList.remove('full');void r.offsetWidth;r.classList.add('full')}
+  if(pct===100&&lastPct!==null&&lastPct<100){const r=$('ring');r.classList.remove('full');void r.offsetWidth;r.classList.add('full');confetti()}
   lastPct=pct;
-  $('msg').textContent=!total?(tasks.length?quoteOfDay():''):pct===100?t('msgF'):t('msgP')(pct);
+  let st=store.get(K.streak,[]);if(!Array.isArray(st))st=[];
+  const had=st.includes(td);
+  if(total&&pct===100&&!had)st.push(td);else if(had&&!(total&&pct===100))st=st.filter(d=>d!==td);
+  st=st.filter(d=>d>=addDays(td,-400)).sort();store.set(K.streak,st);
+  let n=0,d=st.includes(td)?td:addDays(td,-1);while(st.includes(d)){n++;d=addDays(d,-1)}
+  $('msg').textContent=(!total?(tasks.length?quoteOfDay():''):pct===100?t('msgF'):t('msgP')(pct))+(n>=2?` · 🔥 ${t('streak')(n)}`:'');
+  updateNextUp();
 }
 
 /* ================= list actions ================= */
@@ -1675,30 +1748,46 @@ function vSet(st){
   vState=st;$('vState').textContent=t('vSt')[st];
   $('vMic').classList.toggle('on',st==='listen');
 }
-/* iPhone/iPad: in-page speech recognition can hang (above all in a Home Screen app), so use the keyboard's dictation mic there. */
+/* Direct mic everywhere it works. If the phone refuses it, or the app was closed while it was starting (a hang),
+   switch to the keyboard's dictation mic by itself and remember that. */
 const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const USE_SR=!!SR&&!IS_IOS;
+let srBroken=store.get(K.srBroken,false)===true;
+if(store.get(K.srTry,0)){srBroken=true;store.set(K.srBroken,true);localStorage.removeItem(K.srTry)}
+const useSR=()=>!!SR&&!srBroken&&store.get(K.micMode,'direct')==='direct';
 let recWatch=0;
+function srFail(){srBroken=true;store.set(K.srBroken,true);rec=null;vSet('srOff');micModeLbl();wzPh();$('vText').readOnly=false}
 function startRec(){
-  if(!USE_SR){vSet('kb');$('vText').focus();return}
-  let r;try{r=new SR()}catch(e){vSet('kb');$('vText').focus();return}
+  $('vText').readOnly=useSR();
+  if(!useSR()){vSet('kb');$('vText').focus();wzPh();return}
+  let r;try{r=new SR()}catch(e){srFail();return}
   rec=r;let finalTxt='';const base=vMode==='guide'?$('vText').value:'';
+  const clearTry=()=>localStorage.removeItem(K.srTry);
   clearTimeout(recWatch);
-  recWatch=setTimeout(()=>{if(r===rec&&!r._started){rec=null;try{r.abort()}catch(e){}vSet('err')}},5000);
-  r.onstart=()=>{r._started=true};
-  r.lang=lang==='ar'?vArLang:'en-US';r.interimResults=true;r.continuous=vMode==='guide';r.maxAlternatives=1;
+  recWatch=setTimeout(()=>{if(r===rec&&!r._started){try{r.abort()}catch(e){}clearTry();srFail()}},6000);
+  r.onstart=()=>{r._started=true;clearTry();if(r===rec){vSet('listen');wzPh()}};
+  r.lang=lang==='ar'?(IS_IOS?'ar-SA':vArLang):'en-US';r.interimResults=true;r.continuous=vMode==='guide';r.maxAlternatives=1;
   r.onresult=e=>{if(r!==rec)return;let interim='';
     for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)finalTxt+=x[0].transcript;else interim+=x[0].transcript}
     $('vText').value=(base+' '+finalTxt+' '+interim).replace(/\s+/g,' ').trim();if(vMode!=='guide')vAnalyze()};
-  r.onerror=e=>{if(r!==rec)return;
+  r.onerror=e=>{clearTry();if(r!==rec)return;
     if(e.error==='language-not-supported'&&lang==='ar'&&vArLang!=='ar-SA'){vArLang='ar-SA';rec=null;startRec();return}
-    rec=null;vSet(e.error==='not-allowed'||e.error==='service-not-allowed'?'denied':e.error==='no-speech'?'nospeech':e.error==='aborted'?'idle':'err')};
-  r.onend=()=>{if(r!==rec)return;rec=null;
+    if(e.error==='service-not-allowed'){srFail();return}
+    rec=null;vSet(e.error==='not-allowed'?'denied':e.error==='no-speech'?'nospeech':e.error==='aborted'?'idle':'err');wzPh()};
+  r.onend=()=>{clearTry();if(r!==rec)return;rec=null;
     if(vMode==='guide'&&wz&&!wz.done&&openSheets.includes($('voiceSheet'))&&wz.restarts++<40){setTimeout(()=>{if(!rec&&wz&&!wz.done)startRec()},250);return}
-    if(vState==='listen')vSet($('vText').value.trim()?'done':'nospeech')};
-  try{r.start();vSet('listen')}catch(e){rec=null;vSet('err')}
+    if(vState==='listen')vSet($('vText').value.trim()?'done':'nospeech');wzPh()};
+  store.set(K.srTry,Date.now());
+  try{r.start();vSet('listen')}catch(e){clearTry();srFail()}
+  wzPh();
 }
-function stopRec(){clearTimeout(recWatch);const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}if(vState==='listen')vSet($('vText').value.trim()?'done':'idle')}
+function stopRec(){clearTimeout(recWatch);localStorage.removeItem(K.srTry);const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}if(vState==='listen')vSet($('vText').value.trim()?'done':'idle')}
+function micModeLbl(){$('vMicMode').textContent=useSR()?t('micToKb'):SR?t('micToDirect'):'';$('vMicMode').hidden=!SR}
+$('vMicMode').addEventListener('click',()=>{
+  const toDirect=!useSR();stopRec();
+  store.set(K.micMode,toDirect?'direct':'kb');if(toDirect){srBroken=false;store.set(K.srBroken,false)}
+  micModeLbl();startRec();
+});
+$('vText').addEventListener('click',()=>{if(useSR()&&!rec)startRec()});
 function splitVoice(txt){
   return txt.replace(/(\S)\s+و\s*(?=(?:ب?ال)?ساع[ةه]\s|\d)/g,(m,c)=>/\d/.test(c)?m:c+'\n')
     .split(/\s*(?:[,،;\n]|\.(?!\d)|\s(?:و\s*بعدين|بعدين|وبعد\s*ذلك|ثم|and then|then)\s)\s*/i).map(x=>x.trim()).filter(Boolean);
@@ -1760,7 +1849,7 @@ function setVMode(m,quiet){
     if(v==='guide')wzStart();else wzStop();
     startRec();
   });
-  $('wz').hidden=m!=='guide';$('vTop').hidden=m==='guide'&&!USE_SR;
+  $('wz').hidden=m!=='guide';$('vTop').hidden=m==='guide';micModeLbl();
   if(m==='guide')$('wzMicSlot').append($('vTextGrp'));else $('vDailyGrp').after($('vTextGrp'));
   document.querySelectorAll('#voiceSheet .v-free').forEach(el=>{el.hidden=m==='guide'});
   $('vText').placeholder=m==='guide'?t('wzPh'):t('vPh');
@@ -1775,53 +1864,82 @@ function vSave(list){
 }
 
 /* ----- guided voice: one question at a time, next question after 3 s of silence ----- */
-const WZ=['day','time','pri','name','ok'],WZ_PAUSE=3000;
+const WZ=['day','time','pre','rep','pri','name','cat','ok'],WZ_PAUSE=3000;
 let wz=null;
 function wzStart(){
   wzStop();
   wz={i:0,offset:$('vText').value.length,lastVal:$('vText').value,lastChange:Date.now(),speaking:false,restarts:0,done:false,
-    filled:{},a:{date:todayYmd(),days:[],time:'',alarm:false,pre:0,pri:'low',title:'',cat:'personal'},bad:false};
+    filled:{},a:{date:todayYmd(),dateSet:false,days:[],time:'',alarm:false,pre:0,pri:'low',title:'',cat:'personal'},retry:false};
   wz.timer=setInterval(wzPoll,200);
   wzAsk(false);
 }
 function wzStop(){if(!wz)return;clearInterval(wz.timer);clearTimeout(wz.spkT);wz.done=true;wz=null;try{speechSynthesis.cancel()}catch(e){}}
-function wzSpeak(text){
-  if(!wz||!store.get(K.vSpeak,true)||!window.speechSynthesis)return;
+function speakText(text,onDone){
+  if(!window.speechSynthesis){onDone&&onDone();return false}
   try{
     speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);u.lang=lang==='ar'?'ar-SA':'en-US';u.rate=1;
+    const u=new SpeechSynthesisUtterance(text);u.lang=lang==='ar'?'ar-SA':'en-US';u.rate=lang==='ar'?.95:1;
     const vo=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(lang));if(vo)u.voice=vo;
-    const done=()=>{if(!wz)return;wz.speaking=false;clearTimeout(wz.spkT);wz.offset=$('vText').value.length;wz.lastVal=$('vText').value};
-    u.onend=done;u.onerror=done;
-    wz.speaking=true;clearTimeout(wz.spkT);wz.spkT=setTimeout(done,1200+text.length*110);
-    speechSynthesis.speak(u);
-  }catch(e){if(wz)wz.speaking=false}
+    if(onDone){u.onend=onDone;u.onerror=onDone}
+    speechSynthesis.speak(u);return true;
+  }catch(e){onDone&&onDone();return false}
 }
+function wzSpeak(text){
+  if(!wz||!store.get(K.vSpeak,true))return;
+  const done=()=>{if(!wz)return;wz.speaking=false;clearTimeout(wz.spkT);wz.offset=$('vText').value.length;wz.lastVal=$('vText').value};
+  wz.speaking=true;clearTimeout(wz.spkT);wz.spkT=setTimeout(done,1200+text.length*110);
+  if(!speakText(text,done))done();
+}
+/* spoken form of a time, so the voice says "5 مساءً" instead of reading letters */
+function sayTime(hm){const[h,m]=hm.split(':').map(Number),h12=h%12||12;
+  return lang==='ar'?`${h12}${m?` و${m} دقيقة`:''} ${h<12?'صباحًا':'مساءً'}`:`${h12}${m?':'+pad(m):''} ${h<12?'a m':'p m'}`}
+function wzSkipStep(k){return wz.filled[k]||(k==='pre'&&!wz.a.alarm)}
 function wzAsk(retry){
   if(!wz)return;
-  const k=WZ[wz.i],q=t('wzQ')[k];
-  $('wzStep').textContent=t('wzStep')(wz.i+1,WZ.length);
-  $('wzSteps').innerHTML=WZ.map((x,j)=>`<i class="${j<wz.i||wz.filled[x]?'on':j===wz.i?'cur':''}"></i>`).join('');
-  $('wzSpeak').setAttribute('aria-label',t('wzSpk'));
-  $('wzQ').textContent=q;$('wzHint').textContent=t('wzH')[k];
-  $('wzSpeak').textContent=store.get(K.vSpeak,true)?'🔊':'🔇';
+  const k=WZ[wz.i],a=wz.a;
+  let q=t('wzQ')[k];
+  if(k==='ok')q=t('wzSay')({when:vWhen(a),time:a.alarm?sayTime(a.time):t('vNoAlarm'),title:a.title,pri:t('pris')[a.pri],rep:a.days.length?repLabel(a.days):''});
+  const steps=WZ.filter(x=>!(x==='pre'&&wz.filled.time&&!a.alarm)),pos=steps.indexOf(k);
+  $('wzStep').textContent=t('wzStep')(pos+1,steps.length);
+  $('wzSteps').style.gridTemplateColumns=`repeat(${steps.length},1fr)`;
+  $('wzSteps').innerHTML=steps.map((x,j)=>`<i class="${j<pos||wz.filled[x]?'on':j===pos?'cur':''}"></i>`).join('');
+  $('wzSpeak').setAttribute('aria-label',t('wzSpk'));$('wzSpeak').textContent=store.get(K.vSpeak,true)?'🔊':'🔇';
+  $('wzQ').textContent=k==='ok'?t('wzQ').ok:q;$('wzHint').textContent=t('wzH')[k];
   $('wzHeard').textContent='';wz.retry=!!retry;wzPh();$('wzHeard').classList.toggle('bad',!!retry);
   $('wzBar').style.width='0';$('wzPause').textContent=t('wzPause');
-  $('wzBack').textContent=t('wzBack');$('wzBack').disabled=wz.i===0;$('wzNext').textContent=t('wzNext');
-  const tq=t('quick'),pr=t('pris');
-  const chips={day:[['d0',tq[0]],['d1',tq[1]],['d2',tq[2]],['w1',tq[5]],['daily',t('repDaily')]],
-    time:[['none',t('vNoAlarm')],['r60',t('wzIn1h')],['08:00',fmtTime('08:00')],['12:00',fmtTime('12:00')],['17:00',fmtTime('17:00')],['21:00',fmtTime('21:00')]],
-    pri:[['low',pr.low],['med',pr.med],['high',pr.high]],name:[],ok:[['yes',t('vYes'),1],['edit',t('vEdit')]]}[k];
+  $('wzBack').textContent=t('wzBack');$('wzBack').disabled=pos===0;$('wzNext').textContent=k==='ok'?t('vYes'):t('wzNext');
+  const tq=t('quick'),pr=t('pris'),cs=t('cats'),pl=t('preLong'),rp=t('rep');
+  const chips={day:[['d0',tq[0]],['d1',tq[1]],['d2',tq[2]],['w1',tq[5]],['m1',tq[6]]],
+    time:wzTimeChips(),
+    pre:PRES.map(p=>[String(p),pl[p]]),
+    rep:[['none',rp.none],['daily',rp.daily],['work',rp.work],['weekly',t('repWeekly')]],
+    pri:[['low',pr.low],['med',pr.med],['high',pr.high]],name:[],
+    cat:CATS.map(c=>[c,cs[c]]),ok:[['yes',t('vYes'),1],['edit',t('vEdit')]]}[k];
   $('wzChips').innerHTML=chips.map(([v,l,main])=>`<button type="button" data-w="${v}"${main?' class="main"':''}>${esc(l)}</button>`).join('');
   wzSum();
   wzSpeak(retry?t('wzRetry')+'. '+q:q);
 }
+/* time chips that make sense for the chosen day and the current hour */
+function wzTimeChips(){
+  const out=[['none',t('vNoAlarm')]],now=new Date(),today=wz.a.date===todayYmd()&&!wz.a.days.length;
+  if(today){out.push(['r30',t('wzIn')(30)],['r60',t('wzIn')(60)],['r120',t('wzIn')(120)])}
+  for(const hm of ['07:00','09:00','12:00','17:00','20:00','22:00'])
+    if(!today||atLocal(todayYmd(),hm)>now)out.push([hm,fmtTime(hm)]);
+  return out.slice(0,8);
+}
 function wzSum(){
   const a=wz.a,f=wz.filled,cur=WZ[wz.i],dash='<span class="dash">—</span>';
   const row=(k,lbl,val)=>`<div class="v-row${cur===k?' cur':''}"><span>${esc(lbl)}</span><b dir="auto">${f[k]?esc(val):dash}</b></div>`;
-  $('wzSum').innerHTML=row('day',t('vDay'),vWhen(a)+(a.days.length?' · '+repLabel(a.days):''))
+  $('wzSum').innerHTML=row('day',t('vDay'),vWhen(a))
     +row('time',t('vTime'),a.alarm?fmtTime(a.time)+(a.pre?' · '+t('preLong')[a.pre]:''):t('vNoAlarm'))
-    +row('pri',t('pri'),t('pris')[a.pri])+row('name',t('vTask'),a.title);
+    +row('rep',t('vRep'),a.days.length?repLabel(a.days):t('rep').none)
+    +row('pri',t('pri'),t('pris')[a.pri])+row('name',t('vTask'),a.title)+row('cat',t('cat'),t('cats')[a.cat]);
+}
+function wzPh(){
+  if(!wz)return;
+  const f=document.activeElement===$('vText');
+  $('wzHeard').dataset.ph=wz.retry?t('wzRetry'):useSR()?(rec?t('wzLive'):t('wzTapMic')):f?t('wzListen'):t('wzTap');
+  $('wz').classList.toggle('live',!!rec);
 }
 function wzPoll(){
   if(!wz)return;
@@ -1838,13 +1956,21 @@ function wzPoll(){
 }
 function wzNow(){
   if(!wz)return;
+  if(WZ[wz.i]==='ok'){wzFinish(true);return}
   const v=$('vText').value,part=v.slice(wz.offset).trim();wz.offset=v.length;
   if(part)wzAnswer(part);else wzDefault();
 }
+function wzGo(i){wz.i=i;wzAsk(false)}
 function wzAdvance(){
   if(!wz)return;
-  let i=wz.i+1;while(i<WZ.length-1&&wz.filled[WZ[i]])i++;
-  wz.i=Math.min(i,WZ.length-1);wzAsk(false);
+  let i=wz.i+1;while(i<WZ.length-1&&wzSkipStep(WZ[i]))i++;
+  wzGo(Math.min(i,WZ.length-1));
+}
+function wzBack(){
+  if(!wz)return;
+  let i=wz.i-1;while(i>0&&WZ[i]==='pre'&&!wz.a.alarm)i--;
+  if(i<0)return;
+  wz.offset=$('vText').value.length;wz.filled[WZ[i]]=false;wzGo(i);
 }
 function wzDefault(){
   const k=WZ[wz.i];
@@ -1853,23 +1979,67 @@ function wzDefault(){
   wz.filled[k]=true;wzAdvance();
 }
 function wzCtx(){const a=wz.a;return a.days.length?{days:a.days}:{date:a.date}}
+/* keep the date on a day the repeat allows, and not in the past */
+function wzFixDate(){
+  const a=wz.a,td=todayYmd();
+  if(!a.days.length)return;
+  let d=nextOcc(a.dateSet&&a.date>td?a.date:td,a.days);
+  if(d===td&&a.alarm&&atLocal(d,a.time)<=new Date())d=nextOcc(addDays(td,1),a.days);
+  a.date=d;
+}
+/* whatever else the sentence says (time, repeat, name...) fills those questions too */
+function wzFill(r,k){
+  const a=wz.a,f=wz.filled;
+  if(r.dateExp&&!f.day){a.date=r.dateExp;a.dateSet=true;f.day=true}
+  if(r.days.length&&!f.rep){a.days=r.days;f.rep=true;if(!f.day){f.day=true}}
+  if(r.time&&!f.time){a.time=r.time;a.alarm=true;a.date=r.date;f.time=true}
+  if(r.pre&&!f.pre){a.pre=r.pre;f.pre=true}
+  if(r.pri==='high'&&!f.pri){a.pri='high';f.pri=true}
+  if(r.named&&k!=='name'&&!f.name){a.title=r.title;f.name=true;a.cat=r.cat;if(r.cat!=='personal')f.cat=true}
+  wzFixDate();
+}
 function wzAnswer(txt){
   if(!wz)return;
-  const k=WZ[wz.i],a=wz.a,n=normV(txt).replace(/[.,!?؟،]/g,' ').trim();
+  const k=WZ[wz.i],a=wz.a,n=normV(txt).replace(/[.,!?؟،]/g,' ').replace(/\s+/g,' ').trim();
+  /* spoken commands that work on every question */
+  if(/^(رجوع|ارجع|السابق|back|go back|previous)$/.test(n)){wzBack();return}
+  if(/^(تخطي|تخطى|عدي|عبر|التالي|بعدين|next|skip)$/.test(n)){wzDefault();return}
+  if(/^(الغاء|الغي|بطلت|cancel|stop)$/.test(n)){hideSheet($('voiceSheet'));return}
+  const NO=/^(لا|لاء|بدون|بلا|ماكو|ما ابي|ما اريد|مو لازم|ولا شي|no|none|nope|without|never|nothing)(?=\s|$)/;
   if(k==='day'){
     const r=parseVoice(txt,{});
     if(!r.dateExp&&!r.days.length&&!r.time){wzAsk(true);return}
-    a.date=r.date;a.days=r.days;wz.filled.day=true;
-    if(r.time){a.time=r.time;a.alarm=true;a.pre=r.pre;wz.filled.time=true}
-    if(r.pri==='high'){a.pri='high';wz.filled.pri=true}
+    if(!r.dateExp&&!r.time&&r.days.length){a.dateSet=false}
+    wz.filled.day=true;if(r.dateExp){a.date=r.dateExp;a.dateSet=true}
+    wzFill(r,k);
   }else if(k==='time'){
-    if(/^(بدون|بلا|لا|ماكو|ما ابي|ما اريد|مو لازم|no|none|without|skip|no alarm)/.test(n)){a.alarm=false;a.time='';a.pre=0}
+    if(NO.test(n)){a.alarm=false;a.time='';a.pre=0;wz.filled.time=true}
     else{
       const r=parseVoice(txt,wzCtx());
       if(!r.time){wzAsk(true);return}
-      a.time=r.time;a.alarm=true;a.pre=r.pre;a.date=r.date;
+      a.time=r.time;a.alarm=true;a.date=r.date;wz.filled.time=true;
+      wzFill(r,k);
     }
-    wz.filled.time=true;
+  }else if(k==='pre'){
+    if(NO.test(n)||/عند الموعد|بوقتها|بنفس الوقت|في الوقت|on time|at the time/.test(n))a.pre=0;
+    else{
+      let v=/ساعه|hour/.test(n)&&!/نص|ربع|half|quarter/.test(n)?60*(vToN((n.match(/(\d+)\s*(ساعه|ساعات|hour)/)||[])[1]||'1')||1):/نص|half/.test(n)?30:/ربع|quarter/.test(n)?15:/ثلث/.test(n)?20:NaN;
+      if(isNaN(v)){const m=n.match(new RegExp(`(\\d{1,3}|${vAlt(V_AR_N)}|${vAlt(V_EN_N)})`));v=m?vToN(m[1]):NaN}
+      if(!(v>0)){wzAsk(true);return}
+      a.pre=PRES.filter(p=>p).reduce((b,p)=>Math.abs(p-v)<Math.abs(b-v)?p:b,5);
+    }
+    wz.filled.pre=true;
+  }else if(k==='rep'){
+    if(NO.test(n)||/مره وحده|مرة واحدة|مره واحده|بس هالمره|بس هاي المره|once|one time|just once/.test(n))a.days=[];
+    else{
+      let d=/^(كل\s*)?(اسبوع|اسبوعي|اسبوعيا)$|^(weekly|every week)$/.test(n.trim())?[dow(a.date)]:parseVoice('كل '+txt,{}).days;
+      if(!d.length)d=parseVoice(txt,{}).days;
+      if(!d.length&&/اسبوعي|كل اسبوع|weekly|every week/.test(n))d=[dow(a.date)];
+      if(!d.length&&/يومي|daily|every day/.test(n))d=[...ALLDAYS];
+      if(!d.length){wzAsk(true);return}
+      a.days=d;
+    }
+    wz.filled.rep=true;wzFixDate();
   }else if(k==='pri'){
     const p=/(مو|غير|مش|not)\s*(مهم|important)/.test(n)?'low':/عاجل|مهم|ضروري|مستعجل|عالي|urgent|high|important/.test(n)?'high':/متوسط|وسط|نص نص|medium|mid/.test(n)?'med':/عادي|بسيط|واطي|منخفض|normal|low|regular/.test(n)?'low':'';
     if(!p){wzAsk(true);return}
@@ -1877,7 +2047,12 @@ function wzAnswer(txt){
   }else if(k==='name'){
     const title=txt.replace(/^\s*(اسمها|اسم المهمه|اسم المهمة|المهمة|المهمه|its name is|it's called|called|name)\s*[:،,]?\s*/i,'').replace(/[.,!?؟،]+$/,'').trim().slice(0,120);
     if(!title){wzAsk(true);return}
-    a.title=title;a.cat=parseVoice(title).cat;wz.filled.name=true;
+    a.title=title;wz.filled.name=true;
+    const c=parseVoice(title).cat;a.cat=c;if(c!=='personal')wz.filled.cat=true;
+  }else if(k==='cat'){
+    const c=/عمل|شغل|دوام|وظيف|work|job|office/.test(n)?'work':/دراس|مدرس|جامع|كليه|study|school|class/.test(n)?'study':/صح|رياض|طب|دكتور|health|gym|doctor/.test(n)?'health':/شخص|بيت|عائل|اهل|personal|home|family/.test(n)?'personal':'';
+    if(!c){wzAsk(true);return}
+    a.cat=c;wz.filled.cat=true;
   }else{
     if(/^(نعم|اي|ايه|ايوه|اكيد|احفظ|احفظها|تمام|زين|اوكي|صح|yes|yeah|yep|save|ok|okay|sure)/.test(n)){wzFinish(true);return}
     if(/^(لا|كلا|مو|عدل|تعديل|no|nope|edit|change)/.test(n)){wzFinish(false);return}
@@ -1897,20 +2072,21 @@ $('wz').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.prevent
 $('wzChips').addEventListener('click',e=>{
   const b=e.target.closest('[data-w]');if(!b||!wz)return;
   const v=b.dataset.w,k=WZ[wz.i],a=wz.a;wz.offset=$('vText').value.length;
-  if(k==='day'){
-    if(v==='daily'){a.days=[...ALLDAYS];a.date=nextOcc(todayYmd(),a.days)}else{a.days=[];a.date=addPeriod(todayYmd(),v)}
-  }else if(k==='time'){
+  if(k==='day'){a.date=addPeriod(todayYmd(),v);a.dateSet=true;wzFixDate()}
+  else if(k==='time'){
     if(v==='none'){a.alarm=false;a.time='';a.pre=0}
-    else if(v==='r60'){const d=new Date(Date.now()+3600e3);a.date=ymd(d);a.days=[];a.time=`${pad(d.getHours())}:${pad(d.getMinutes())}`;a.alarm=true}
-    else{a.time=v;a.alarm=true;if(a.days.length){a.date=nextOcc(todayYmd(),a.days);if(a.date===todayYmd()&&atLocal(a.date,v)<=new Date())a.date=nextOcc(addDays(todayYmd(),1),a.days)}}
-  }else if(k==='pri')a.pri=v;
+    else if(v[0]==='r'){const d=new Date(Date.now()+ +v.slice(1)*60000);a.date=ymd(d);a.days=[];a.time=`${pad(d.getHours())}:${pad(d.getMinutes())}`;a.alarm=true}
+    else{a.time=v;a.alarm=true;wzFixDate()}
+  }else if(k==='pre')a.pre=+v;
+  else if(k==='rep'){a.days=v==='none'?[]:v==='daily'?[...ALLDAYS]:v==='work'?workDays():[dow(a.date)];wzFixDate()}
+  else if(k==='pri')a.pri=v;
+  else if(k==='cat')a.cat=v;
   else if(k==='ok'){wzFinish(v==='yes');return}
   wz.filled[k]=true;wzAdvance();
 });
-function wzPh(){if(!wz)return;const f=document.activeElement===$('vText');$('wzHeard').dataset.ph=wz.retry?t('wzRetry'):USE_SR||f?t('wzListen'):t('wzTap')}
 $('vText').addEventListener('focus',wzPh);$('vText').addEventListener('blur',()=>setTimeout(wzPh,50));
 $('wzNext').addEventListener('click',wzNow);
-$('wzBack').addEventListener('click',()=>{if(!wz||!wz.i)return;wz.offset=$('vText').value.length;wz.i--;wz.filled[WZ[wz.i]]=false;wzAsk(false)});
+$('wzBack').addEventListener('click',wzBack);
 $('wzSpeak').addEventListener('click',()=>{const on=!store.get(K.vSpeak,true);store.set(K.vSpeak,on);if(!on)try{speechSynthesis.cancel()}catch(e){}if(wz){wz.speaking=false;$('wzSpeak').textContent=on?'🔊':'🔇'}});
 $('micBtn').addEventListener('click',()=>openVoice(false));
 $('vMic').addEventListener('click',()=>{if(rec){const r=rec;try{r.stop()}catch(e){stopRec()}}else startRec()});
@@ -2217,7 +2393,8 @@ function checkAlarms(){
 }
 let shownDay=todayYmd();
 function tickMinute(){
-  if(todayYmd()!==shownDay){shownDay=todayYmd();rollRepeats();$('today').textContent=fmtToday();render()}
+  if(todayYmd()!==shownDay){shownDay=todayYmd();rollRepeats();render()}
+  setToday();updateNextUp();
   const now=Date.now();
   document.querySelectorAll('.tm[data-at]').forEach(el=>{
     const x=tasks.find(y=>y.id===el.closest('.task').dataset.id);
