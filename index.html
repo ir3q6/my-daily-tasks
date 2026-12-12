@@ -772,7 +772,7 @@ msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحس
     vRoutineEx:'قل روتينك كامل وافصل بين المهام بكلمة «بعدين» أو بفاصلة، مثلًا: «6 الصبح رياضة، 8 الدوام، الساعة 2 الظهر غدا، 10 بالليل نوم». وتقدر تقول «كل يوم» أو «كل أحد وثلاثاء» أو «أيام الدوام».',
     voiceL:'إضافة بالصوت',vTitle:'إضافة بالصوت',vPh:'مثال: ذكرني باجر الساعة 5 العصر أروح للطبيب',
     vEx:'قل مثلًا: «بعد نص ساعة طفّي الفرن» · «اجتماع يوم الخميس الساعة 10 ونص الصبح وذكرني قبلها بربع ساعة» · «باجر 7 الصبح رياضة». تقدر تكتب أو تعدّل النص هنا أيضًا.',
-    vSt:{idle:'اضغط الميكروفون وتكلّم',listen:'أستمع… تكلّم الآن',done:'راجع التفاصيل بالأسفل',nospeech:'لم أسمع شيئًا — اضغط الميكروفون وحاول مرة أخرى',denied:'الميكروفون غير مسموح — اسمح به من الإعدادات، أو اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',err:'تعذّر التعرّف على الصوت — اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',kb:'اضغط على المربع، ثم زر الميكروفون في لوحة المفاتيح وتكلّم'},
+    vSt:{idle:'اضغط الميكروفون وتكلّم',listen:'أستمع… تكلّم الآن',done:'راجع التفاصيل بالأسفل',nospeech:'لم أسمع شيئًا — اضغط الميكروفون وحاول مرة أخرى',denied:'الميكروفون غير مسموح — اسمح به من الإعدادات، أو اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',err:'تعذّر التعرّف على الصوت — اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',kb:'اضغط زر الميكروفون 🎤 في لوحة المفاتيح وتكلّم، ثم اضغط «تم». إذا لم يظهر: الإعدادات ← عام ← لوحة المفاتيح ← فعّل «الإملاء».'},
     vQ:'هل هذا ما تريده؟',vTask:'المهمة',vDay:'التاريخ',vTime:'المنبه',vNoAlarm:'بدون منبه',vPre:'تنبيه مسبق',vNoTitle:'لم أفهم اسم المهمة — أضفه في النص',
     vYes:'نعم، احفظ',addedN:n=>`أُضيفت ${n} مهام`,vDefTitle:'منبه',vEdit:'تعديل',vAgain:'إعادة',
     resetSc:'إعادة الإعداد',clockAll:'إرسال كل المنبهات إلى الساعة',ctaCal:'إرسال الكل إلى التقويم',ctaLap:'تنزيل ملف التقويم',
@@ -877,7 +877,7 @@ msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for to
     vRoutineEx:'Say your whole routine, separating tasks with “then” or a comma, e.g. “6 am gym, 8 am work, 2 pm lunch, 10 pm sleep”. You can also say “every day”, “every Monday and Wednesday” or “weekdays”.',
     voiceL:'Add by voice',vTitle:'Add by Voice',vPh:'e.g. Remind me tomorrow at 5 pm to call the doctor',
     vEx:'Try: “In 30 minutes turn off the oven” · “Meeting on Thursday at 10:30 am, remind me 15 minutes before” · “Tomorrow 7 am gym”. You can also type or fix the text here.',
-    vSt:{idle:'Tap the mic and speak',listen:'Listening… speak now',done:'Check the details below',nospeech:'I didn’t hear anything — tap the mic and try again',denied:'Microphone not allowed — allow it in Settings, or tap the box and use the keyboard mic',err:'Couldn’t recognise speech — tap the box and use the keyboard mic',kb:'Tap the box, then the mic on the keyboard, and speak'},
+    vSt:{idle:'Tap the mic and speak',listen:'Listening… speak now',done:'Check the details below',nospeech:'I didn’t hear anything — tap the mic and try again',denied:'Microphone not allowed — allow it in Settings, or tap the box and use the keyboard mic',err:'Couldn’t recognise speech — tap the box and use the keyboard mic',kb:'Tap the 🎤 mic on the keyboard and speak, then tap Done. If you don’t see it: Settings → General → Keyboard → turn on Dictation.'},
     vQ:'Is this what you want?',vTask:'Task',vDay:'Day',vTime:'Alarm',vNoAlarm:'No alarm',vPre:'Early alert',vNoTitle:'I didn’t catch the task name — add it to the text',
     vYes:'Yes, save',addedN:n=>`${n} tasks added`,vDefTitle:'Alarm',vEdit:'Edit',vAgain:'Again',
     resetSc:'Set up again',clockAll:'Send all alarms to Clock',ctaCal:'Send all to Calendar',ctaLap:'Download the calendar file',
@@ -1609,10 +1609,17 @@ function vSet(st){
   vState=st;$('vState').textContent=t('vSt')[st];
   $('vMic').classList.toggle('on',st==='listen');
 }
+/* iPhone/iPad: in-page speech recognition can hang (above all in a Home Screen app), so use the keyboard's dictation mic there. */
+const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const USE_SR=!!SR&&!IS_IOS;
+let recWatch=0;
 function startRec(){
-  if(!SR){vSet('kb');$('vText').focus();return}
-  let r;try{r=new SR()}catch(e){vSet('kb');return}
+  if(!USE_SR){vSet('kb');$('vText').focus();return}
+  let r;try{r=new SR()}catch(e){vSet('kb');$('vText').focus();return}
   rec=r;let finalTxt='';
+  clearTimeout(recWatch);
+  recWatch=setTimeout(()=>{if(r===rec&&!r._started){rec=null;try{r.abort()}catch(e){}vSet('err')}},5000);
+  r.onstart=()=>{r._started=true};
   r.lang=lang==='ar'?vArLang:'en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
   r.onresult=e=>{if(r!==rec)return;let interim='';
     for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)finalTxt+=x[0].transcript;else interim+=x[0].transcript}
@@ -1623,7 +1630,7 @@ function startRec(){
   r.onend=()=>{if(r!==rec)return;rec=null;if(vState==='listen')vSet($('vText').value.trim()?'done':'nospeech')};
   try{r.start();vSet('listen')}catch(e){rec=null;vSet('err')}
 }
-function stopRec(){const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}if(vState==='listen')vSet($('vText').value.trim()?'done':'idle')}
+function stopRec(){clearTimeout(recWatch);const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}if(vState==='listen')vSet($('vText').value.trim()?'done':'idle')}
 function splitVoice(txt){
   return txt.replace(/(\S)\s+و\s*(?=(?:ب?ال)?ساع[ةه]\s|\d)/g,(m,c)=>/\d/.test(c)?m:c+'\n')
     .split(/\s*(?:[,،;\n]|\.(?!\d)|\s(?:و\s*بعدين|بعدين|وبعد\s*ذلك|ثم|and then|then)\s)\s*/i).map(x=>x.trim()).filter(Boolean);
