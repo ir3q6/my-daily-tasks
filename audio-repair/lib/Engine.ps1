@@ -92,11 +92,12 @@ function Show-IssueCard {
     Write-Host ''
     Write-Host ("  [{0}/{1}] {2}" -f $Index, $Total, $Issue.Title) -ForegroundColor White
     Write-Host ("      Priority:      {0}" -f $Issue.Priority) -ForegroundColor $script:PriorityColor[$Issue.Priority]
-    Write-Host "      Detected:      $($Issue.Category) - $($Issue.Target)"
+    $where = if ($Issue.Target) { "$($Issue.Category) - $($Issue.Target)" } else { $Issue.Category }
+    Write-Host "      Detected:      $where"
     Write-Host "      Root cause:    $($Issue.RootCause)"
     if ($Issue.Fix) {
         Write-Host "      Repair:        $($Issue.Repair)"
-        Write-Host "      Improvement:   $($Issue.Improvement)"
+        if ($Issue.Improvement) { Write-Host "      Improvement:   $($Issue.Improvement)" }
         Write-Host "      Risks:         $($Issue.Risks)"
         $p = $script:PermissionCatalog[$Issue.Permission]
         if ($p) { Write-Host "      Needs:         $($p.Title)$(if ($p.Admin) { ' (administrator)' })" }
@@ -199,7 +200,7 @@ function Invoke-RepairPass {
             }
             if (-not $issue.Fix) {
                 $t.Action = 'NoAutoFix'
-                if ($Ctx.ModeName -eq 'Manual') { [void](Read-Choice -Prompt '      Press Enter to continue' -Choices @('C') -Default 'C') }
+                if ($Ctx.ModeName -eq 'Manual' -and $Ctx.Interactive) { [void](Read-Host '      Nothing to approve here. Press Enter to continue') }
                 continue
             }
             if ($Ctx.ModeName -eq 'Auto' -and -not $issue.AutoSafe) { $t.Action = 'NeedsReview'; continue }

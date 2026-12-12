@@ -57,6 +57,7 @@ function Resolve-FinalStatus {
 function Format-StatsRow {
     param([string]$Label, $Stats, $Ffmpeg)
     if (-not $Stats) { return "| $Label | n/a | n/a | n/a | n/a | n/a | n/a | n/a |" }
+    if ($Stats.DigitalSilence) { return "| $Label | **silent** | silent | silent | silent | silent | - | - |" }
     $lufs = if ($Ffmpeg) { '{0:N1} (ffmpeg)' -f $Ffmpeg.Lufs } else { '{0:N1}' -f $Stats.LoudnessLufs }
     $tp = if ($Ffmpeg -and $null -ne $Ffmpeg.TruePeak) { '{0:N1} (ffmpeg)' -f $Ffmpeg.TruePeak } else { '{0:N1}' -f $Stats.TruePeakDbfs }
     '| {0} | {1:N1} | {2} | {3:N1} | {4:N1} | {5} | {6:N3}% | {7} |' -f $Label, $Stats.PeakDbfs, $tp, $Stats.NoiseFloorDbfs, $Stats.ActiveLevelDbfs, $lufs, $Stats.ClipPct, $Stats.Dropouts

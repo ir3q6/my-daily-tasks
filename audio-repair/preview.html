@@ -1,0 +1,600 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio Repair — الواجهة والترتيب</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--ink:#e6edf3;--mut:#8b949e;--acc:#5fd7ff;--ok:#3fd47a;--warn:#ffd34e;--bad:#ff5f56}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:1080px;margin:auto;padding:28px 18px 80px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:21px;margin:44px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.sub{color:var(--mut);margin:0 0 18px}p{margin:6px 0 14px}
+.note{background:#1f2a37;border:1px solid #2f4a66;border-radius:10px;padding:10px 14px;color:#c9d8e8;font-size:14px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;direction:ltr;justify-content:center;margin:18px 0}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.flow b{color:var(--mut);align-self:center}
+.term{direction:ltr;text-align:left;background:#010409;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px 0 18px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.bar{background:#1c2128;padding:8px 12px;display:flex;gap:6px;align-items:center;font:12px system-ui;color:var(--mut)}
+.bar i{width:11px;height:11px;border-radius:50%;background:#ff5f56;display:inline-block}.bar i:nth-child(2){background:#ffbd2e}.bar i:nth-child(3){background:#27c93f}.bar span{margin-left:8px}
+pre{margin:0;padding:14px 16px;overflow:auto;font:12.5px/1.5 Consolas,"Cascadia Mono",Menlo,monospace;color:#c9d1d9;white-space:pre-wrap;word-break:break-word}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pill b{display:block;font-size:14px}.pill small{color:var(--mut)}
+.c{border-right:4px solid var(--bad)}.h{border-right:4px solid var(--warn)}.m{border-right:4px solid var(--acc)}.l{border-right:4px solid var(--mut)}
+.report{direction:ltr;text-align:left;background:#fff;color:#1f2328;border-radius:10px;padding:22px 26px;margin:12px 0;font-size:14px;overflow:auto}
+.report table{border-collapse:collapse;margin:10px 0;font-size:13px}.report th,.report td{border:1px solid #d0d7de;padding:5px 8px;vertical-align:top}.report th{background:#f6f8fa}
+.report h1{font-size:22px;border:0}.report h2{font-size:18px;border-top:1px solid #d0d7de;margin-top:26px}.report h3{font-size:15px;margin-top:18px}
+.report code{background:#eff1f3;padding:1px 4px;border-radius:4px;font-size:12px}
+.tree{direction:ltr;text-align:left}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}nav a{color:var(--acc);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px}
+</style></head><body><main>
+<h1>Audio Repair: الواجهة والترتيب</h1>
+<p class="sub">هذه شاشات حقيقية من تشغيل الأداة نفسها، بنفس الألوان اللي تطلع بنافذة PowerShell. الشي الوحيد اللي غيّرته هو المسارات: خلّيتها مسارات ويندوز حتى تكون أوضح.</p>
+<div class="note">⚠️ شُغّلت على <b>جهاز ويندوز محاكى</b> لأن هالجلسة ما عندها وصول لحاسبتك: الأعطال مصطنعة حتى تبين كل الحالات (عطل يتصلّح، عطل يحتاج صلاحية مدير، إصلاح يخرّب فيرجع تلقائياً، وعطل يحتاج تدخّل يدوي). الأجهزة والمسارات بالصور توضيحية. ملفات OBS اللي انعدّلت ملفات حقيقية.</div>
+<nav><a href="#flow">التسلسل</a><a href="#menu">القائمة</a><a href="#perm">الأذونات</a><a href="#scan">الفحص</a><a href="#auto">الإصلاح التلقائي</a><a href="#result">النتيجة</a><a href="#manual">الوضع اليدوي</a><a href="#report">التقرير</a><a href="#files">ترتيب الملفات</a></nav>
+
+<h2 id="flow">١. تسلسل العمل</h2>
+<div class="flow"><span>Permissions</span><b>→</b><span>Scan</span><b>→</b><span>Diagnose</span><b>→</b><span>Backup</span><b>→</b><span>Repair</span><b>→</b><span>Re-test each repair</span><b>→</b><span>Auto-revert if worse</span><b>→</b><span>Final verification</span><b>→</b><span>Report</span></div>
+<div class="grid">
+<div class="pill c"><b>CRITICAL</b><small>الصوت عاطل كلياً، جهاز مفصول، الخدمة طافية</small></div>
+<div class="pill h"><b>HIGH</b><small>تشويش، تقطيع (clipping)، توجيه غلط، مايك مكتوم</small></div>
+<div class="pill m"><b>MEDIUM</b><small>إعدادات غلط، تأخير، مستويات غير ثابتة</small></div>
+<div class="pill l"><b>LOW</b><small>تحسينات بسيطة، وتتأجل إذا بعد أكو مشاكل كبيرة</small></div>
+</div>
+
+<h2 id="menu">٢. شاشة البداية: اختيار الوضع</h2>
+<p>تفتح الأداة بـ <code>Run-AudioRepair.cmd</code> أو بـ <code>.\AudioRepair.ps1</code>. تكدر تتخطى القائمة بـ <code>-Mode Auto</code> أو <code>-Mode Manual</code>.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Windows PowerShell — AudioRepair.ps1</span></div><pre><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#7ee7ff">  AUDIO REPAIR - choose a mode
+</span><span style="color:#5fd7ff">========================================================================
+</span>  A  Full automatic diagnostics &amp; repair (Mode A)
+  B  Manual diagnostics &amp; controlled repair (Mode B)
+  S  Scan and measure only (no changes)
+  R  Roll back a previous session
+  Mode [A/B/S/R]: <span style="color:#ffd34e">A
+</span><span style="color:#e2a8ff">19:53:04 [STEP] Audio Repair session 20261212-195304, mode Auto, administrator: False</span></pre></div>
+
+<h2 id="perm">٣. طلب الأذونات</h2>
+<p>كل إذن ينعرض بسببه وشنو يسمح به، وإذا يحتاج صلاحية مدير. ما يصير أي شي قبل جوابك: <b>A</b> للكل، <b>I</b> واحد واحد، <b>N</b> ولا واحد. موافقتك تنحفظ 30 يوم. أذونات المدير تفتح نافذة UAC الرسمية لويندوز.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Mode A — permissions</span></div><pre><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#7ee7ff">  PERMISSION REQUEST
+</span><span style="color:#5fd7ff">========================================================================
+</span>  The audio technician needs the permissions below. Nothing is changed until you answer.
+
+<span style="color:#ffffff">  [1] Read audio configuration
+</span>      Why:      To scan audio services, devices, drivers, endpoint formats, privacy settings and OBS profiles/scene collections.
+      Enables:  Read-only access to the registry keys under MMDevices and CapabilityAccessManager, Plug and Play device status, the Windows Audio services and %APPDATA%\obs-studio.
+<span style="color:#d0d0d0">      Admin:    No
+</span>
+<span style="color:#ffffff">  [2] Record short microphone test samples
+</span>      Why:      To measure level, clipping, noise floor, dropouts, loudness (LUFS) and true peak from real signal.
+      Enables:  Recording 3-6 second clips from each input device. Clips stay in the session folder on this PC and are never uploaded.
+<span style="color:#d0d0d0">      Admin:    No
+</span>
+<span style="color:#ffffff">  [3] Play short test tones
+</span>      Why:      To verify that every output device accepts and plays audio.
+      Enables:  A quiet 1 kHz tone (0.4 s, -24 dBFS) on each output device.
+<span style="color:#d0d0d0">      Admin:    No
+</span>
+<span style="color:#ffffff">  [4] Change your own audio settings
+</span>      Why:      To unmute devices, correct input/output levels, allow microphone access for desktop apps (your account) and turn off communication ducking.
+      Enables:  Writing endpoint volume/mute through Core Audio and values under HKCU only. Every change is journaled and can be rolled back.
+<span style="color:#d0d0d0">      Admin:    No
+</span>
+<span style="color:#ffffff">  [5] Change OBS Studio audio configuration
+</span>      Why:      To fix routing, monitoring loops, missing devices, sample rate, bitrate and the microphone filter chain (noise suppression, compressor, limiter).
+      Enables:  Editing the active OBS profile (basic.ini) and scene collection (.json) while OBS is closed. The files are copied to the backup first.
+<span style="color:#d0d0d0">      Admin:    No
+</span>
+<span style="color:#ffffff">  [6] Change system-wide audio settings
+</span>      Why:      To repair the startup type of the Windows Audio services, the machine-wide microphone privacy switch and USB power saving that causes dropouts.
+      Enables:  Set-Service startup type, HKLM CapabilityAccessManager values and the USB selective-suspend power setting.
+<span style="color:#f1d24a">      Admin:    YES - Windows will show a User Account Control prompt
+</span>
+<span style="color:#ffffff">  [7] Start or restart the Windows Audio services
+</span>      Why:      Stopped or hung Audiosrv / AudioEndpointBuilder services make every device silent.
+      Enables:  Start-Service / Restart-Service for Audiosrv and AudioEndpointBuilder. Audio stops for about 2 seconds.
+<span style="color:#f1d24a">      Admin:    YES - Windows will show a User Account Control prompt
+</span>
+<span style="color:#ffffff">  [8] Reset audio devices
+</span>      Why:      A device in an error state (Code 10/43 and similar) often recovers after the driver is restarted.
+      Enables:  Disable-PnpDevice then Enable-PnpDevice on the failing audio device only. No driver is installed or removed.
+<span style="color:#f1d24a">      Admin:    YES - Windows will show a User Account Control prompt
+</span>
+<span style="color:#ffffff">  [9] Create a System Restore point
+</span>      Why:      A full safety net on top of the per-change backups, before system-level repairs.
+      Enables:  Checkpoint-Computer. Windows may skip it if another restore point was made in the last 24 hours.
+<span style="color:#f1d24a">      Admin:    YES - Windows will show a User Account Control prompt
+</span>
+  Approve (A)ll, choose (I)ndividually, or (N)one? [A/I/N]: <span style="color:#ffd34e">A
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission ReadAudioConfig: granted
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission MicrophoneCapture: granted
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission PlaybackTest: granted
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission ModifyUserAudioSettings: granted
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission ModifyObsConfig: granted
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission ModifySystemAudioSettings: approved, needs elevation
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission RestartAudioServices: approved, needs elevation
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission ResetAudioDevices: approved, needs elevation
+</span><span style="color:#d0d0d0">19:53:04 [INFO] Permission CreateRestorePoint: approved, needs elevation</span></pre></div>
+
+<h2 id="scan">٤. الفحص والقياس الأولي</h2>
+<p>تفحص الخدمات والأجهزة والخصوصية وOBS، وتسجّل كل مايك، وتشغّل نغمة قصيرة على كل سمّاعة. بعدين تطلب منك تحچي 6 ثواني حتى تقيس مستوى صوتك.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Mode A — scan & baseline</span></div><pre><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#7ee7ff">  SCAN &amp; BASELINE
+</span><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#e2a8ff">19:53:04 [STEP] Measuring inputs and outputs (baseline)...
+</span>
+<span style="color:#ffffff">  VOICE TEST (baseline): when you press Enter, speak normally for 6 seconds,
+</span><span style="color:#ffffff">  the way you talk on stream (include one louder laugh or word).
+</span>  Press Enter to start: <span style="color:#ffd34e">&lt;Enter&gt;
+</span><span style="color:#56d364">  Recording...
+</span><span style="color:#56d364">  Done.
+</span><span style="color:#e2a8ff">19:53:05 [STEP] Found 11 issue(s): 2 CRITICAL, 3 HIGH, 2 LOW, 4 MEDIUM</span></pre></div>
+
+<h2 id="auto">٥. الإصلاح التلقائي (Mode A)</h2>
+<p>تبدأ بالأخطر. بعد كل إصلاح تعيد الفحص. لاحظ السطر الأصفر: إصلاح سبّب عطل جديد، فانكشف ورجع تلقائياً.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Mode A — automatic repair</span></div><pre><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#7ee7ff">  AUTOMATIC REPAIR (critical -&gt; high -&gt; medium -&gt; low)
+</span><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#e2a8ff">19:53:05 [STEP] Repairing: Default input (microphone) &#x27;Microphone (USB Headset)&#x27; is muted in Windows
+</span><span style="color:#56d364">19:53:05 [OK] Verified: problem no longer detected.
+</span><span style="color:#e2a8ff">19:53:05 [STEP] Repairing: Microphone source &#x27;Mic/Aux&#x27; is muted in OBS
+</span><span style="color:#56d364">19:53:05 [OK] Verified: problem no longer detected.
+</span><span style="color:#e2a8ff">19:53:05 [STEP] Repairing: Desktop audio &#x27;Desktop Audio&#x27; is monitored back to the desktop
+</span><span style="color:#56d364">19:53:05 [OK] Verified: problem no longer detected.
+</span><span style="color:#e2a8ff">19:53:05 [STEP] Repairing: Demo: a repair that breaks the driver (shows auto-revert)
+</span><span style="color:#f1d24a">19:53:07 [WARN] Regression detected: new problems appeared (CRITICAL: USB Headset: Windows stopped the device because it reported problems (code 43)). Reverting this repair.
+</span><span style="color:#e2a8ff">19:53:07 [STEP] Repairing: Windows ducks other audio during calls (reduce other sounds by 80%)
+</span><span style="color:#56d364">19:53:07 [OK] Verified: problem no longer detected.
+</span><span style="color:#e2a8ff">19:53:07 [STEP] Repairing: No limiter protects &#x27;Mic/Aux&#x27; from clipping
+</span><span style="color:#56d364">19:53:07 [OK] Verified: problem no longer detected.</span></pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Mode A — final verification</span></div><pre><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#7ee7ff">  FINAL VERIFICATION
+</span><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#e2a8ff">19:53:08 [STEP] Measuring inputs and outputs (final)...
+</span>
+<span style="color:#ffffff">  VOICE TEST (final): when you press Enter, speak normally for 6 seconds,
+</span><span style="color:#ffffff">  the way you talk on stream (include one louder laugh or word).
+</span>  Press Enter to start: <span style="color:#ffd34e">&lt;Enter&gt;
+</span><span style="color:#56d364">  Recording...
+</span><span style="color:#56d364">  Done.</span></pre></div>
+
+<h2 id="result">٦. النتيجة النهائية</h2>
+<p>كل مشكلة تاخذ حالة: <b style="color:var(--ok)">FIXED</b> أو <b style="color:var(--warn)">PARTIALLY FIXED</b> أو <b style="color:var(--bad)">UNRESOLVED</b>، وجوّاها شنو لازم تسوي بعد.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Mode A — result</span></div><pre><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#7ee7ff">  RESULT
+</span><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#ff7b72">  UNRESOLVED       CRITICAL &#x27;Default input&#x27; records complete digital silence
+</span><span style="color:#7f8c98">                            -&gt; Needs manual action: Check the hardware mute button on the microphone/headset, the cable/jack, and Sound &gt; Recording &gt; device &gt; Levels.
+</span><span style="color:#ff7b72">  UNRESOLVED       CRITICAL Audiosrv is Stopped
+</span><span style="color:#7f8c98">                            -&gt; Needs the &#x27;Start or restart the Windows Audio services&#x27; permission (administrator).
+</span><span style="color:#56d364">  FIXED            HIGH     Default input (microphone) &#x27;Microphone (USB Headset)&#x27; is muted in Windows
+</span><span style="color:#56d364">  FIXED            HIGH     Microphone source &#x27;Mic/Aux&#x27; is muted in OBS
+</span><span style="color:#56d364">  FIXED            HIGH     Desktop audio &#x27;Desktop Audio&#x27; is monitored back to the desktop
+</span><span style="color:#ff7b72">  UNRESOLVED       MEDIUM   Demo: a repair that breaks the driver (shows auto-revert)
+</span><span style="color:#7f8c98">                            -&gt; Repair made things worse and was rolled back automatically: new problems appeared (CRITICAL: USB Headset: Windows stopped the device because it reported problems (code 43))
+</span><span style="color:#ff7b72">  UNRESOLVED       MEDIUM   Microphone runs at 44100 Hz but output at 48000 Hz
+</span><span style="color:#7f8c98">                            -&gt; Needs manual action: Control Panel &gt; Sound &gt; (each device) &gt; Properties &gt; Advanced: choose 48000 Hz for both.
+</span><span style="color:#56d364">  FIXED            MEDIUM   Windows ducks other audio during calls (reduce other sounds by 80%)
+</span><span style="color:#56d364">  FIXED            MEDIUM   No limiter protects &#x27;Mic/Aux&#x27; from clipping
+</span><span style="color:#ff7b72">  UNRESOLVED       LOW      No compressor on &#x27;Mic/Aux&#x27;
+</span><span style="color:#7f8c98">                            -&gt; Deferred: low-priority polish is skipped while critical/high problems remain. Run again once they are solved.
+</span><span style="color:#ff7b72">  UNRESOLVED       LOW      No noise suppression on &#x27;Mic/Aux&#x27;
+</span><span style="color:#7f8c98">                            -&gt; Deferred: low-priority polish is skipped while critical/high problems remain. Run again once they are solved.
+</span>
+<span style="color:#7ee7ff">  Health penalty: 2342 -&gt; 2022   FIXED 5 / PARTIALLY FIXED 0 / UNRESOLVED 6
+</span><span style="color:#7ee7ff">  Report: C:\Users\you\AppData\Local\AudioRepair\sessions\20261212-195304\repair-report.md
+</span><span style="color:#7ee7ff">  Undo everything: .\AudioRepair.ps1 -Mode Rollback -Session 20261212-195304</span></pre></div>
+
+<h2 id="manual">٧. الوضع اليدوي (Mode B)</h2>
+<p>كل مشكلة تطلع ببطاقة فيها: المشكلة، السبب، الإصلاح المقترح، التحسّن المتوقع، المخاطر، الأولوية، والإذن المطلوب. تختار <b>A</b> موافقة أو <b>R</b> رفض أو <b>S</b> تخطي الباقي أو <b>Q</b> إنهاء. بهالمثال رفضت تشغيل خدمة الصوت ووافقت على الباقي.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Mode B — manual review</span></div><pre><span style="color:#5fd7ff">========================================================================
+</span><span style="color:#7ee7ff">  MANUAL REVIEW: approve or reject each repair
+</span><span style="color:#5fd7ff">========================================================================
+</span>
+<span style="color:#ffffff">  [1/11] &#x27;Default input&#x27; records complete digital silence
+</span><span style="color:#ff7b72">      Priority:      CRITICAL
+</span>      Detected:      Signal tests - &#x27;Default input&#x27;
+      Root cause:    The device delivers pure digital zeros: it is muted in hardware or the driver, the wrong input jack/channel is selected, or a privacy/driver block is active.
+<span style="color:#f1d24a">      Repair:        Cannot be done automatically.
+</span>      What to do:    Check the hardware mute button on the microphone/headset, the cable/jack, and Sound &gt; Recording &gt; device &gt; Levels.
+      Nothing to approve here. Press Enter to continue: <span style="color:#ffd34e">&lt;Enter&gt;
+</span>
+<span style="color:#ffffff">  [2/11] Audiosrv is Stopped
+</span><span style="color:#ff7b72">      Priority:      CRITICAL
+</span>      Detected:      Windows services
+      Root cause:    With this service stopped, every audio device is silent.
+      Repair:        Start Audiosrv (and its dependants).
+      Improvement:   Audio playback and recording return.
+      Risks:         None expected.
+      Needs:         Start or restart the Windows Audio services (administrator)
+      (A)pprove, (R)eject, (S)kip remaining, (Q)uit repairs [A/R/S/Q]: <span style="color:#ffd34e">R
+</span>
+<span style="color:#ffffff">  [3/11] Default input (microphone) &#x27;Microphone (USB Headset)&#x27; is muted in Windows
+</span><span style="color:#f1d24a">      Priority:      HIGH
+</span>      Detected:      Levels
+      Root cause:    The endpoint mute switch is on, so it is silent for every app.
+      Repair:        Unmute it.
+      Improvement:   Audio is recorded again.
+      Risks:         None expected.
+      Needs:         Change your own audio settings
+      (A)pprove, (R)eject, (S)kip remaining, (Q)uit repairs [A/R/S/Q]: <span style="color:#ffd34e">A
+</span><span style="color:#e2a8ff">19:53:10 [STEP] Repairing: Default input (microphone) &#x27;Microphone (USB Headset)&#x27; is muted in Windows
+</span><span style="color:#56d364">19:53:11 [OK] Verified: problem no longer detected.
+</span>
+<span style="color:#ffffff">  [4/11] Microphone source &#x27;Mic/Aux&#x27; is muted in OBS
+</span><span style="color:#f1d24a">      Priority:      HIGH
+</span>      Detected:      OBS mixer - &#x27;Mic/Aux&#x27;
+      Root cause:    The source is muted in the OBS mixer, so your voice is missing from streams and recordings.
+      Repair:        Unmute &#x27;Mic/Aux&#x27;.
+      Improvement:   Your microphone is heard.
+      Risks:         If you muted it on purpose, mute it again in OBS.
+      Needs:         Change OBS Studio audio configuration
+      (A)pprove, (R)eject, (S)kip remaining, (Q)uit repairs [A/R/S/Q]: <span style="color:#ffd34e">A
+</span><span style="color:#e2a8ff">19:53:11 [STEP] Repairing: Microphone source &#x27;Mic/Aux&#x27; is muted in OBS
+</span><span style="color:#56d364">19:53:11 [OK] Verified: problem no longer detected.
+</span>
+<span style="color:#ffffff">  [5/11] Desktop audio &#x27;Desktop Audio&#x27; is monitored back to the desktop
+</span><span style="color:#f1d24a">      Priority:      HIGH
+</span>      Detected:      OBS routing - &#x27;Desktop Audio&#x27;
+      Root cause:    Monitoring a desktop-capture source plays it to an output device that the same source captures again: echo or a howling feedback loop.
+      Repair:        Set monitoring for &#x27;Desktop Audio&#x27; to Monitor Off.
+      Improvement:   No echo or feedback from desktop audio.
+      Risks:         None expected.
+      Needs:         Change OBS Studio audio configuration
+      (A)pprove, (R)eject, (S)kip remaining, (Q)uit repairs [A/R/S/Q]: <span style="color:#ffd34e">A
+</span><span style="color:#e2a8ff">19:53:11 [STEP] Repairing: Desktop audio &#x27;Desktop Audio&#x27; is monitored back to the desktop
+</span><span style="color:#56d364">19:53:11 [OK] Verified: problem no longer detected.
+</span>
+<span style="color:#ffffff">  [6/11] Demo: a repair that breaks the driver (shows auto-revert)
+</span><span style="color:#7ee7ff">      Priority:      MEDIUM
+</span>      Detected:      Devices &amp; drivers
+      Root cause:    Simulated to show regression detection.
+      Repair:        Toggle a driver enhancement
+      Risks:         May destabilise the driver.
+      Needs:         Change your own audio settings
+      (A)pprove, (R)eject, (S)kip remaining, (Q)uit repairs [A/R/S/Q]: <span style="color:#ffd34e">A
+</span><span style="color:#e2a8ff">19:53:11 [STEP] Repairing: Demo: a repair that breaks the driver (shows auto-revert)
+</span><span style="color:#f1d24a">19:53:13 [WARN] Regression detected: new problems appeared (CRITICAL: USB Headset: Windows stopped the device because it reported problems (code 43)). Reverting this repair.
+</span>
+<span style="color:#ffffff">  [7/11] Microphone runs at 44100 Hz but output at 48000 Hz
+</span><span style="color:#7ee7ff">      Priority:      MEDIUM
+</span>      Detected:      Formats
+      Root cause:    Mixed rates force resampling in Windows and OBS; on some USB devices this causes crackle or slow drift.
+<span style="color:#f1d24a">      Repair:        Cannot be done automatically.
+</span>      What to do:    Control Panel &gt; Sound &gt; (each device) &gt; Properties &gt; Advanced: choose 48000 Hz for both.
+      Nothing to approve here. Press Enter to continue: <span style="color:#ffd34e">&lt;Enter&gt;
+</span>
+<span style="color:#ffffff">  [8/11] Windows ducks other audio during calls (reduce other sounds by 80%)
+</span><span style="color:#7ee7ff">      Priority:      MEDIUM
+</span>      Detected:      Levels
+      Root cause:    When Discord or any voice app opens the microphone, Windows lowers every other sound.
+      Repair:        Set Sound &gt; Communications to Do nothing.
+      Improvement:   Consistent desktop audio level while you talk.
+      Risks:         None expected.
+      Needs:         Change your own audio settings
+      (A)pprove, (R)eject, (S)kip remaining, (Q)uit repairs [A/R/S/Q]: <span style="color:#ffd34e">A
+</span><span style="color:#e2a8ff">19:53:13 [STEP] Repairing: Windows ducks other audio during calls (reduce other sounds by 80%)
+</span><span style="color:#56d364">19:53:13 [OK] Verified: problem no longer detected.
+</span>
+<span style="color:#ffffff">  [9/11] No limiter protects &#x27;Mic/Aux&#x27; from clipping
+</span><span style="color:#7ee7ff">      Priority:      MEDIUM
+</span>      Detected:      OBS filters - &#x27;Mic/Aux&#x27;
+      Root cause:    Laughs, shouts and plosives exceed 0 dBFS and clip in the stream; nothing catches them.
+      Repair:        Add a limiter at -1.5 dB as the last filter.
+      Improvement:   Peaks capped below -1 dBTP; no harsh digital distortion.
+      Risks:         None expected.
+      Needs:         Change OBS Studio audio configuration
+      (A)pprove, (R)eject, (S)kip remaining, (Q)uit repairs [A/R/S/Q]: <span style="color:#ffd34e">A
+</span><span style="color:#e2a8ff">19:53:13 [STEP] Repairing: No limiter protects &#x27;Mic/Aux&#x27; from clipping
+</span><span style="color:#56d364">19:53:13 [OK] Verified: problem no longer detected.</span></pre></div>
+
+<h2 id="report">٨. التقرير (repair-report.md)</h2>
+<p>ينحفظ مع كل جلسة، وتنفتح نسخة JSON منه بنفس المجلد.</p>
+<div class="report"><h1 id="audio-repair-report">Audio Repair Report</h1>
+<ul>
+<li>Session: <code>20261212-195304</code> - mode: <strong>Auto</strong></li>
+<li>Computer: MY-PC - administrator: False - ffmpeg: yes</li>
+<li>OBS: profile <code>C:\Users\you\AppData\Roaming\obs-studio\basic\profiles\Main\basic.ini</code>, collection <code>C:\Users\you\AppData\Roaming\obs-studio\basic\scenes\Stream.json</code></li>
+<li>Backup: <code>C:\Users\you\AppData\Local\AudioRepair\sessions\20261212-195304\backup</code> - roll everything back with <code>.\AudioRepair.ps1 -Mode Rollback -Session 20261212-195304</code></li>
+</ul>
+<h2 id="summary">Summary</h2>
+<table>
+<thead>
+<tr>
+<th>FIXED</th>
+<th>PARTIALLY FIXED</th>
+<th>UNRESOLVED</th>
+<th>Health penalty before -&gt; after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>0</td>
+<td>6</td>
+<td>2342 -&gt; 2022</td>
+</tr>
+</tbody>
+</table>
+<p><em>Health penalty: CRITICAL = 1000, HIGH = 100, MEDIUM = 10, LOW = 1 per open issue. Lower is better.</em></p>
+<h2 id="issues">Issues</h2>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Priority</th>
+<th>Issue</th>
+<th>Action</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>UNRESOLVED</strong></td>
+<td>CRITICAL</td>
+<td>'Default input' records complete digital silence</td>
+<td>NoAutoFix</td>
+<td>Needs manual action: Check the hardware mute button on the microphone/headset, the cable/jack, and Sound &gt; Recording &gt; device &gt; Levels.</td>
+</tr>
+<tr>
+<td><strong>UNRESOLVED</strong></td>
+<td>CRITICAL</td>
+<td>Audiosrv is Stopped</td>
+<td>NeedsPermission</td>
+<td>Needs the 'Start or restart the Windows Audio services' permission (administrator).</td>
+</tr>
+<tr>
+<td><strong>FIXED</strong></td>
+<td>HIGH</td>
+<td>Default input (microphone) 'Microphone (USB Headset)' is muted in Windows</td>
+<td>Fixed</td>
+<td>Repaired and verified by re-scan.</td>
+</tr>
+<tr>
+<td><strong>FIXED</strong></td>
+<td>HIGH</td>
+<td>Desktop audio 'Desktop Audio' is monitored back to the desktop</td>
+<td>Fixed</td>
+<td>Repaired and verified by re-scan.</td>
+</tr>
+<tr>
+<td><strong>FIXED</strong></td>
+<td>HIGH</td>
+<td>Microphone source 'Mic/Aux' is muted in OBS</td>
+<td>Fixed</td>
+<td>Repaired and verified by re-scan.</td>
+</tr>
+<tr>
+<td><strong>UNRESOLVED</strong></td>
+<td>MEDIUM</td>
+<td>Microphone runs at 44100 Hz but output at 48000 Hz</td>
+<td>NoAutoFix</td>
+<td>Needs manual action: Control Panel &gt; Sound &gt; (each device) &gt; Properties &gt; Advanced: choose 48000 Hz for both.</td>
+</tr>
+<tr>
+<td><strong>FIXED</strong></td>
+<td>MEDIUM</td>
+<td>No limiter protects 'Mic/Aux' from clipping</td>
+<td>Fixed</td>
+<td>Repaired and verified by re-scan.</td>
+</tr>
+<tr>
+<td><strong>UNRESOLVED</strong></td>
+<td>MEDIUM</td>
+<td>Demo: a repair that breaks the driver (shows auto-revert)</td>
+<td>Reverted</td>
+<td>Repair made things worse and was rolled back automatically: new problems appeared (CRITICAL: USB Headset: Windows stopped the device because it reported problems (code 43))</td>
+</tr>
+<tr>
+<td><strong>FIXED</strong></td>
+<td>MEDIUM</td>
+<td>Windows ducks other audio during calls (reduce other sounds by 80%)</td>
+<td>Fixed</td>
+<td>Repaired and verified by re-scan.</td>
+</tr>
+<tr>
+<td><strong>UNRESOLVED</strong></td>
+<td>LOW</td>
+<td>No compressor on 'Mic/Aux'</td>
+<td>Deferred</td>
+<td>Deferred: low-priority polish is skipped while critical/high problems remain. Run again once they are solved.</td>
+</tr>
+<tr>
+<td><strong>UNRESOLVED</strong></td>
+<td>LOW</td>
+<td>No noise suppression on 'Mic/Aux'</td>
+<td>Deferred</td>
+<td>Deferred: low-priority polish is skipped while critical/high problems remain. Run again once they are solved.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="details">Details</h2>
+<h3 id="unresolved-default-input-records-complete-digital-silence">[UNRESOLVED] 'Default input' records complete digital silence</h3>
+<ul>
+<li>Priority: CRITICAL - category: Signal tests - target: 'Default input'</li>
+<li>Root cause: The device delivers pure digital zeros: it is muted in hardware or the driver, the wrong input jack/channel is selected, or a privacy/driver block is active.</li>
+<li>Manual steps: Check the hardware mute button on the microphone/headset, the cable/jack, and Sound &gt; Recording &gt; device &gt; Levels.</li>
+</ul>
+<h3 id="unresolved-audiosrv-is-stopped">[UNRESOLVED] Audiosrv is Stopped</h3>
+<ul>
+<li>Priority: CRITICAL - category: Windows services - target:</li>
+<li>Root cause: With this service stopped, every audio device is silent.</li>
+<li>Repair: Start Audiosrv (and its dependants).</li>
+<li>Expected improvement: Audio playback and recording return.</li>
+<li>Risks: None expected.</li>
+</ul>
+<h3 id="fixed-default-input-microphone-microphone-usb-headset-is-muted-in-windows">[FIXED] Default input (microphone) 'Microphone (USB Headset)' is muted in Windows</h3>
+<ul>
+<li>Priority: HIGH - category: Levels - target:</li>
+<li>Root cause: The endpoint mute switch is on, so it is silent for every app.</li>
+<li>Repair: Unmute it.</li>
+<li>Expected improvement: Audio is recorded again.</li>
+<li>Risks: None expected.</li>
+</ul>
+<h3 id="fixed-desktop-audio-desktop-audio-is-monitored-back-to-the-desktop">[FIXED] Desktop audio 'Desktop Audio' is monitored back to the desktop</h3>
+<ul>
+<li>Priority: HIGH - category: OBS routing - target: 'Desktop Audio'</li>
+<li>Root cause: Monitoring a desktop-capture source plays it to an output device that the same source captures again: echo or a howling feedback loop.</li>
+<li>Repair: Set monitoring for 'Desktop Audio' to Monitor Off.</li>
+<li>Expected improvement: No echo or feedback from desktop audio.</li>
+<li>Risks: None expected.</li>
+</ul>
+<h3 id="fixed-microphone-source-micaux-is-muted-in-obs">[FIXED] Microphone source 'Mic/Aux' is muted in OBS</h3>
+<ul>
+<li>Priority: HIGH - category: OBS mixer - target: 'Mic/Aux'</li>
+<li>Root cause: The source is muted in the OBS mixer, so your voice is missing from streams and recordings.</li>
+<li>Repair: Unmute 'Mic/Aux'.</li>
+<li>Expected improvement: Your microphone is heard.</li>
+<li>Risks: If you muted it on purpose, mute it again in OBS.</li>
+</ul>
+<h3 id="unresolved-microphone-runs-at-44100-hz-but-output-at-48000-hz">[UNRESOLVED] Microphone runs at 44100 Hz but output at 48000 Hz</h3>
+<ul>
+<li>Priority: MEDIUM - category: Formats - target:</li>
+<li>Root cause: Mixed rates force resampling in Windows and OBS; on some USB devices this causes crackle or slow drift.</li>
+<li>Manual steps: Control Panel &gt; Sound &gt; (each device) &gt; Properties &gt; Advanced: choose 48000 Hz for both.</li>
+</ul>
+<h3 id="fixed-no-limiter-protects-micaux-from-clipping">[FIXED] No limiter protects 'Mic/Aux' from clipping</h3>
+<ul>
+<li>Priority: MEDIUM - category: OBS filters - target: 'Mic/Aux'</li>
+<li>Root cause: Laughs, shouts and plosives exceed 0 dBFS and clip in the stream; nothing catches them.</li>
+<li>Repair: Add a limiter at -1.5 dB as the last filter.</li>
+<li>Expected improvement: Peaks capped below -1 dBTP; no harsh digital distortion.</li>
+<li>Risks: None expected.</li>
+</ul>
+<h3 id="unresolved-demo-a-repair-that-breaks-the-driver-shows-auto-revert">[UNRESOLVED] Demo: a repair that breaks the driver (shows auto-revert)</h3>
+<ul>
+<li>Priority: MEDIUM - category: Devices &amp; drivers - target:</li>
+<li>Root cause: Simulated to show regression detection.</li>
+<li>Repair: Toggle a driver enhancement</li>
+<li>Risks: May destabilise the driver.</li>
+<li>Log: new problems appeared (CRITICAL: USB Headset: Windows stopped the device because it reported problems (code 43))</li>
+</ul>
+<h3 id="fixed-windows-ducks-other-audio-during-calls-reduce-other-sounds-by-80">[FIXED] Windows ducks other audio during calls (reduce other sounds by 80%)</h3>
+<ul>
+<li>Priority: MEDIUM - category: Levels - target:</li>
+<li>Root cause: When Discord or any voice app opens the microphone, Windows lowers every other sound.</li>
+<li>Repair: Set Sound &gt; Communications to Do nothing.</li>
+<li>Expected improvement: Consistent desktop audio level while you talk.</li>
+<li>Risks: None expected.</li>
+</ul>
+<h3 id="unresolved-no-compressor-on-micaux">[UNRESOLVED] No compressor on 'Mic/Aux'</h3>
+<ul>
+<li>Priority: LOW - category: OBS filters - target: 'Mic/Aux'</li>
+<li>Root cause: Without compression, quiet and loud speech differ by 20 dB or more, so viewers keep adjusting volume.</li>
+<li>Repair: Add a gentle compressor (4:1, -18 dB threshold, 6/60 ms).</li>
+<li>Expected improvement: More even voice level.</li>
+<li>Risks: None expected.</li>
+</ul>
+<h3 id="unresolved-no-noise-suppression-on-micaux">[UNRESOLVED] No noise suppression on 'Mic/Aux'</h3>
+<ul>
+<li>Priority: LOW - category: OBS filters - target: 'Mic/Aux'</li>
+<li>Root cause: No noise suppression on the microphone: fans, keyboard and hiss go straight to the audience.</li>
+<li>Repair: Add RNNoise noise suppression as the first filter.</li>
+<li>Expected improvement: Background noise reduced by roughly 20-30 dB.</li>
+<li>Risks: Very slight CPU use; a heavily processed voice can sound a little thinner.</li>
+</ul>
+<h2 id="measurements-baseline-vs-final">Measurements: baseline vs final</h2>
+<table>
+<thead>
+<tr>
+<th>Recording</th>
+<th>Peak dBFS</th>
+<th>True peak dBTP</th>
+<th>Noise floor dBFS</th>
+<th>Active level dBFS</th>
+<th>Loudness LUFS</th>
+<th>Clipped</th>
+<th>Dropouts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline - Default input (quiet room)</td>
+<td><strong>silent</strong></td>
+<td>silent</td>
+<td>silent</td>
+<td>silent</td>
+<td>silent</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Baseline - voice test</td>
+<td>-12.0</td>
+<td>-12.0</td>
+<td>-25.0</td>
+<td>-15.1</td>
+<td>-18.4</td>
+<td>0.000%</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Final - Default input (quiet room)</td>
+<td><strong>silent</strong></td>
+<td>silent</td>
+<td>silent</td>
+<td>silent</td>
+<td>silent</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Final - voice test</td>
+<td>-12.0</td>
+<td>-12.0</td>
+<td>-25.0</td>
+<td>-15.1</td>
+<td>-18.4</td>
+<td>0.000%</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p><em>Loudness of a short mono voice sample; streaming platforms normalise programmes to about -14 LUFS and recommend true peaks at or below -1 dBTP.</em></p>
+<h3 id="output-devices">Output devices</h3>
+<ul>
+<li>Baseline - Default output: ok</li>
+<li>Baseline - Speakers (Realtek(R) Audio): ok</li>
+<li>Baseline - Headphones (USB Headset): ok</li>
+<li>Final - Default output: ok</li>
+<li>Final - Speakers (Realtek(R) Audio): ok</li>
+<li>Final - Headphones (USB Headset): ok</li>
+</ul>
+<h2 id="change-journal">Change journal</h2>
+<ul>
+<li>2026-12-12T19:53:05 - Default input (microphone) 'Microphone (USB Headset)' is muted in Windows</li>
+<li>2026-12-12T19:53:05 - Microphone source 'Mic/Aux' is muted in OBS</li>
+<li>2026-12-12T19:53:05 - Desktop audio 'Desktop Audio' is monitored back to the desktop</li>
+<li>2026-12-12T19:53:05 - Demo: a repair that breaks the driver (shows auto-revert) - <strong>reverted</strong></li>
+<li>2026-12-12T19:53:07 - Windows ducks other audio during calls (reduce other sounds by 80%)</li>
+<li>2026-12-12T19:53:07 - No limiter protects 'Mic/Aux' from clipping</li>
+</ul>
+
+</div>
+
+<h2 id="files">٩. ترتيب الملفات</h2>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>audio-repair/</span></div><pre>audio-repair/
+├── Run-AudioRepair.cmd      ← double-click to start
+├── AudioRepair.ps1          ← entry point: modes, options, menu, rollback
+├── README.md                ← full guide
+├── lib/
+│   ├── Common.ps1           ← issue model, permissions, backup, journal, rollback
+│   ├── Native.ps1           ← Core Audio (mute/volume), mic recording, tones,
+│   │                          LUFS / true peak / clipping / noise / dropout meter
+│   ├── Windows.ps1          ← services, devices &amp; drivers, endpoints, privacy, ducking, USB power
+│   ├── Obs.ps1              ← OBS profile + scenes: routing, monitoring, filters, sample rate
+│   ├── Measure.ps1          ← input/output tests → issues (silence, clipping, noise…)
+│   ├── Engine.ps1           ← the technician: priority order, verify, auto-revert
+│   └── Report.ps1           ← FIXED / PARTIALLY FIXED / UNRESOLVED + report
+└── tests/
+    ├── Run-Tests.ps1        ← 58 checks
+    └── Simulate-Engine.ps1  ← full run on a simulated PC
+
+%LOCALAPPDATA%\AudioRepair\
+├── permissions.json         ← your approvals (valid 30 days)
+└── sessions\&lt;date-time&gt;\
+    ├── backup\              ← registry exports, OBS copies, driver versions
+    ├── recordings\          ← test clips (stay on your PC)
+    ├── journal.json         ← every change + how to undo it
+    ├── session.log
+    ├── repair-report.md
+    └── repair-report.json</pre></div>
+</main></body></html>
