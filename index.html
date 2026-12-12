@@ -9,7 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مهامي">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* Installed app: draw under the status bar unless both the app and the phone are light (then a light status bar blends in). */
+try{var tp=JSON.parse(localStorage.getItem('mdt.theme')),sd=matchMedia('(prefers-color-scheme: dark)').matches,dk=tp==='dark'||(tp!=='light'&&sd);
+if(!dk&&!sd)document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content='default';}catch(e){}</script>
 <meta name="theme-color" content="#F2F2F7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -51,6 +54,7 @@ svg{display:block;flex:none}
 
 /* ---------- device frame ---------- */
 .app{position:relative;max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column;padding-left:var(--sal);padding-right:var(--sar);transition:background-color .3s}
+@media(max-width:619px),(display-mode:standalone){html,body{background:var(--bg)}}
 @media(min-width:620px){
   body{padding:28px 0}
   .app{min-height:calc(100vh - 56px);border-radius:44px;box-shadow:0 0 0 10px #1d1d1f,0 0 0 11px #3a3a3c,0 40px 80px rgba(0,0,0,.28);overflow:clip}
@@ -210,6 +214,17 @@ main{flex:1;padding:6px 16px 130px}
 .sec-btn{flex:1;min-height:46px;border-radius:14px;background:var(--fill);color:var(--blue);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:6px}
 .sec-btn svg{width:18px;height:18px}
 .wide-btn:disabled{opacity:.4}
+.wdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 12px 12px}
+.wd{min-height:38px;border-radius:10px;background:var(--fill);font-size:12px;font-weight:600;padding:0 2px}
+.wd[aria-pressed=true]{background:var(--blue);color:#fff}
+.tag.rep{color:var(--green)}
+.v-item{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--sep)}
+.v-item:last-child{border-bottom:0}
+.v-item>div{flex:1}
+.v-item b{display:block;font-weight:600;font-size:16px}
+.v-item small{display:block;color:var(--ink2);font-size:13px;margin-top:2px}
+.v-x{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--ink2);display:grid;place-items:center;flex:none}
+.v-x svg{width:14px;height:14px}
 .fab svg{width:24px;height:24px}
 
 /* overlays */
@@ -449,6 +464,7 @@ a.cp{text-decoration:none}
     <symbol id="i-study" viewBox="0 0 24 24"><path d="M12 6.5C10 4.8 7 4.3 3.5 4.5v13.2c3.5-.2 6.5.3 8.5 2 2-1.7 5-2.2 8.5-2V4.5c-3.5-.2-6.5.3-8.5 2ZM12 6.5v13.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-personal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></g></symbol>
     <symbol id="i-health" viewBox="0 0 24 24"><path d="M12 20.3s-8.3-4.8-8.3-10.6A4.7 4.7 0 0 1 12 6.8a4.7 4.7 0 0 1 8.3 2.9c0 5.8-8.3 10.6-8.3 10.6Z" fill="currentColor"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></g></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7.5 10.5 12 15l4.5-4.5M4.5 16.5v1.8c0 1.2 1 2.2 2.2 2.2h10.6c1.2 0 2.2-1 2.2-2.2v-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -543,6 +559,14 @@ a.cp{text-decoration:none}
         <input type="date" class="in" id="fDate" required>
       </div>
       <div class="quick" id="fQuick"></div>
+      <div class="row ico" style="display:block;padding:8px 0 0">
+        <div style="display:flex;align-items:center;gap:12px;padding:0 16px">
+          <span class="ibox" style="background:var(--green)"><svg><use href="#i-repeat"/></svg></span>
+          <span class="lbl" id="lRep"></span>
+        </div>
+        <div class="seg" id="fRep"></div>
+        <div class="wdays" id="fDays" hidden></div>
+      </div>
       <div class="row ico">
         <span class="ibox" style="background:var(--orange)"><svg><use href="#i-alarm"/></svg></span>
         <label for="fAlarm" id="lAlarm"></label>
@@ -611,6 +635,11 @@ a.cp{text-decoration:none}
   </div>
   <div class="sh-body">
     <div class="v-top"><button type="button" class="v-mic" id="vMic"><svg><use href="#i-mic"/></svg></button><p id="vState" aria-live="polite"></p></div>
+    <div class="grp"><div class="row ico">
+      <span class="ibox" style="background:var(--green)"><svg><use href="#i-repeat"/></svg></span>
+      <label for="vDaily" id="lVDaily"></label>
+      <span class="switch"><input type="checkbox" id="vDaily" role="switch"><span></span></span>
+    </div></div>
     <div class="grp"><div class="row"><textarea class="in" dir="auto" id="vText" rows="2" maxlength="300"></textarea></div></div>
     <p class="hint" id="vHint"></p>
     <div id="vPreview"></div>
@@ -618,6 +647,7 @@ a.cp{text-decoration:none}
 </section>
 
 <div class="menu" id="menu" role="menu">
+  <button role="menuitem" id="mRoutine"><span></span><svg><use href="#i-repeat"/></svg></button>
   <button role="menuitem" id="mSendAll"><span></span><svg><use href="#i-phone"/></svg></button>
   <div class="sep"></div>
   <button role="menuitemcheckbox" id="mSound" aria-checked="true"><span></span><span class="msw"></span></button>
@@ -737,11 +767,14 @@ msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحس
     fastH:'الطريقة السريعة',fastTag:'تلقائي',fastP:'في iOS 26 مع Apple Intelligence تسمّي الاختصار أولًا، ثم تلصق الكود والآيفون يبني الخطوات بنفسه. إذا لم تظهر لك خانة الوصف، استخدم الخطوات المصوّرة بالأسفل.',
     fastSteps:['انسخ الاسم، ثم افتح «الاختصارات» واضغط + لإنشاء اختصار جديد فارغ:','سمِّه أولًا: اضغط على اسمه بالأعلى ← Rename ← الصق <b dir="ltr">Muhammi Alarms</b> ← Done.','بعد التسمية انسخ الكود الجاهز:','داخل الاختصار نفسه الصق الكود في خانة الوصف بالأسفل (Describe a change) وأرسله، والآيفون يضيف الخطوات بنفسه.','تأكد أن الإجراءات تشبه هذا (وامسح أي «Find» أو «Show alarms» زائد):','جرّبه: هذا الزر يضيف منبهًا بعد دقيقتين.'],
     copyPrompt:'نسخ الكود',openSc:'افتح الاختصارات',copyNameS:'نسخ الاسم',manualH:'أو يدويًا خطوة بخطوة',testBtn:'إرسال منبه تجريبي بعد دقيقتين',testName:'اختبار مهامي',
+    lRep:'التكرار',rep:{none:'لا يتكرر',daily:'كل يوم',work:'أيام الدوام',custom:'مخصص'},repDaily:'كل يوم',repWork:'أيام الدوام',
+    mRoutine:'روتين يومي بالصوت',vRoutine:'روتين — كرّرها كل يوم',vRep:'التكرار',vQn:n=>`هل هذه المهام (${n}) ما تريده؟`,vSaveAll:n=>`نعم، احفظ الكل (${n})`,
+    vRoutineEx:'قل روتينك كامل وافصل بين المهام بكلمة «بعدين» أو بفاصلة، مثلًا: «6 الصبح رياضة، 8 الدوام، الساعة 2 الظهر غدا، 10 بالليل نوم». وتقدر تقول «كل يوم» أو «كل أحد وثلاثاء» أو «أيام الدوام».',
     voiceL:'إضافة بالصوت',vTitle:'إضافة بالصوت',vPh:'مثال: ذكرني باجر الساعة 5 العصر أروح للطبيب',
     vEx:'قل مثلًا: «بعد نص ساعة طفّي الفرن» · «اجتماع يوم الخميس الساعة 10 ونص الصبح وذكرني قبلها بربع ساعة» · «باجر 7 الصبح رياضة». تقدر تكتب أو تعدّل النص هنا أيضًا.',
     vSt:{idle:'اضغط الميكروفون وتكلّم',listen:'أستمع… تكلّم الآن',done:'راجع التفاصيل بالأسفل',nospeech:'لم أسمع شيئًا — اضغط الميكروفون وحاول مرة أخرى',denied:'الميكروفون غير مسموح — اسمح به من الإعدادات، أو اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',err:'تعذّر التعرّف على الصوت — اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',kb:'اضغط على المربع، ثم زر الميكروفون في لوحة المفاتيح وتكلّم'},
     vQ:'هل هذا ما تريده؟',vTask:'المهمة',vDay:'التاريخ',vTime:'المنبه',vNoAlarm:'بدون منبه',vPre:'تنبيه مسبق',vNoTitle:'لم أفهم اسم المهمة — أضفه في النص',
-    vYes:'نعم، احفظ',vDefTitle:'منبه',vEdit:'تعديل',vAgain:'إعادة',
+    vYes:'نعم، احفظ',addedN:n=>`أُضيفت ${n} مهام`,vDefTitle:'منبه',vEdit:'تعديل',vAgain:'إعادة',
     resetSc:'إعادة الإعداد',clockAll:'إرسال كل المنبهات إلى الساعة',ctaCal:'إرسال الكل إلى التقويم',ctaLap:'تنزيل ملف التقويم',
     sendN:n=>`إرسال ${n===1?'مهمة واحدة':n+' مهام'} إلى الآيفون`,optClock:'منبه الساعة',optClockS:'عبر «الاختصارات» — يرن كمنبه حقيقي',
     optCal:'التقويم (.ics)',optCalS:'حدث بتاريخه مع تنبيه — يعمل على اللابتوب أيضًا',optHow:'كيف أنقل المهام؟ شرح بالصور',
@@ -839,11 +872,14 @@ msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for to
     fastH:'The fast way',fastTag:'Automatic',fastP:'On iOS 26 with Apple Intelligence, you name the shortcut first, then paste the code and iPhone builds the steps itself. If you don’t see the describe box, use the illustrated steps below.',
     fastSteps:['Copy the name, then open Shortcuts and tap + to make a new empty shortcut:','Name it first: tap its name at the top → Rename → paste <b>Muhammi Alarms</b> → Done.','Once it’s named, copy the ready-made code:','Inside that shortcut, paste the code into the describe box at the bottom (Describe a change) and send it; iPhone adds the steps itself.','Check the actions look like this (delete any extra “Find” or “Show alarms”):','Test it: this button adds an alarm two minutes from now.'],
     copyPrompt:'Copy code',openSc:'Open Shortcuts',copyNameS:'Copy name',manualH:'Or by hand, step by step',testBtn:'Send a test alarm in 2 minutes',testName:'My Tasks test',
+    lRep:'Repeat',rep:{none:'Never',daily:'Daily',work:'Weekdays',custom:'Custom'},repDaily:'Every day',repWork:'Weekdays',
+    mRoutine:'Daily routine by voice',vRoutine:'Routine — repeat every day',vRep:'Repeat',vQn:n=>`Are these ${n} tasks what you want?`,vSaveAll:n=>`Yes, save all (${n})`,
+    vRoutineEx:'Say your whole routine, separating tasks with “then” or a comma, e.g. “6 am gym, 8 am work, 2 pm lunch, 10 pm sleep”. You can also say “every day”, “every Monday and Wednesday” or “weekdays”.',
     voiceL:'Add by voice',vTitle:'Add by Voice',vPh:'e.g. Remind me tomorrow at 5 pm to call the doctor',
     vEx:'Try: “In 30 minutes turn off the oven” · “Meeting on Thursday at 10:30 am, remind me 15 minutes before” · “Tomorrow 7 am gym”. You can also type or fix the text here.',
     vSt:{idle:'Tap the mic and speak',listen:'Listening… speak now',done:'Check the details below',nospeech:'I didn’t hear anything — tap the mic and try again',denied:'Microphone not allowed — allow it in Settings, or tap the box and use the keyboard mic',err:'Couldn’t recognise speech — tap the box and use the keyboard mic',kb:'Tap the box, then the mic on the keyboard, and speak'},
     vQ:'Is this what you want?',vTask:'Task',vDay:'Day',vTime:'Alarm',vNoAlarm:'No alarm',vPre:'Early alert',vNoTitle:'I didn’t catch the task name — add it to the text',
-    vYes:'Yes, save',vDefTitle:'Alarm',vEdit:'Edit',vAgain:'Again',
+    vYes:'Yes, save',addedN:n=>`${n} tasks added`,vDefTitle:'Alarm',vEdit:'Edit',vAgain:'Again',
     resetSc:'Set up again',clockAll:'Send all alarms to Clock',ctaCal:'Send all to Calendar',ctaLap:'Download the calendar file',
     sendN:n=>`Send ${n===1?'1 task':n+' tasks'} to iPhone`,optClock:'Clock alarm',optClockS:'Through Shortcuts — rings like a real alarm',
     optCal:'Calendar (.ics)',optCalS:'Dated event with an alert — also works on a laptop',optHow:'How do I move my tasks? Illustrated guide',
@@ -899,6 +935,11 @@ function addPeriod(s,k){
   d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));
   return ymd(d);
 }
+const dow=s=>parseYmd(s).getDay();
+const ALLDAYS=[0,1,2,3,4,5,6];
+const workDays=()=>lang==='ar'?[0,1,2,3,4]:[1,2,3,4,5];
+const sameDays=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function nextOcc(from,days){for(let i=0;i<7;i++){const d=addDays(from,i);if(days.includes(dow(d)))return d}return from}
 const dayDiff=s=>Math.round((parseYmd(s)-parseYmd(todayYmd()))/864e5);
 const atLocal=(dateStr,hm)=>{const d=parseYmd(dateStr);const[h,m]=hm.split(':').map(Number);d.setHours(h,m,0,0);return d};
 
@@ -919,7 +960,7 @@ function sanitize(x){
   return{id:typeof x.id==='string'&&x.id?x.id.slice(0,40):uid(),title,
     cat:CATS.includes(x.cat)?x.cat:'personal',pri:PRIS.includes(x.pri)?x.pri:'low',date,
     alarm:!!x.alarm&&!!time,time,pre:PRES.includes(+x.pre)?+x.pre:0,
-    notes:String(x.notes??'').slice(0,500),done:!!x.done,created,armed:+x.armed||created,sample:!!x.sample};
+    notes:String(x.notes??'').slice(0,500),days:Array.isArray(x.days)?[...new Set(x.days.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort():[],done:!!x.done,created,armed:+x.armed||created,sample:!!x.sample};
 }
 function seed(){
   const now=Date.now(),td=todayYmd();
@@ -935,6 +976,13 @@ let tasks=loadTasks();
 const firstRun=!Array.isArray(tasks);
 tasks=firstRun?[]:tasks.map(sanitize).filter(Boolean);
 const save=()=>{store.set(K.tasks,tasks);store.set(K.bak,tasks)};
+/* a repeating task moves to its next day once its day has passed, unticked */
+function rollRepeats(){
+  const td=todayYmd();let ch=false;
+  for(const x of tasks)if(x.days.length&&x.date<td){x.date=nextOcc(td,x.days);x.done=false;x.armed=Date.now();ch=true}
+  if(ch)save();
+}
+rollRepeats();
 if(!firstRun)save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
@@ -983,6 +1031,7 @@ function applyLang(){
   $('lTotal').textContent=t('total');$('lDone').textContent=t('done');$('lLeft').textContent=t('left');$('pctLbl').textContent=t('ofDone');
   $('fabLbl').textContent=t('add');
   $('micBtn').setAttribute('aria-label',t('voiceL'));$('vMic').setAttribute('aria-label',t('voiceL'));
+  $('lRep').textContent=t('lRep');$('lVDaily').textContent=t('vRoutine');$('mRoutine').firstElementChild.textContent=t('mRoutine');
   $('vTitle').textContent=t('vTitle');$('vCancel').textContent=t('cancel');$('vText').placeholder=t('vPh');$('vHint').textContent=t('vEx');
   $('guideBtn').setAttribute('aria-label',t('guideL'));$('moreBtn').setAttribute('aria-label',t('moreL'));
   $('tsCancel').textContent=t('cancel');
@@ -1039,6 +1088,12 @@ function refreshCounts(){
 /* ================= render ================= */
 function matches(x){return filter==='all'||(filter==='alarm'&&x.alarm)||(filter==='high'&&x.pri==='high')||(filter==='done'&&x.done)}
 const byInDay=(a,b)=>(a.done-b.done)||((a.alarm?a.time:'99')<(b.alarm?b.time:'99')?-1:(a.alarm?a.time:'99')>(b.alarm?b.time:'99')?1:0)||(PRI_RANK[a.pri]-PRI_RANK[b.pri])||(a.created-b.created);
+function repLabel(days){
+  if(sameDays(days,ALLDAYS))return t('repDaily');
+  if(sameDays(days,workDays()))return t('repWork');
+  const f=new Intl.DateTimeFormat(loc(),{weekday:'short'});
+  return days.map(d=>f.format(new Date(2026,0,4+d))).join(lang==='ar'?'، ':', ');
+}
 function taskHTML(x){
   const now=Date.now();
   const at=x.alarm?atLocal(x.date,x.time).getTime():0;
@@ -1049,6 +1104,7 @@ function taskHTML(x){
       <div class="meta">
         <span class="tag c-${x.cat}"><svg><use href="#${CAT_ICON[x.cat]}"/></svg>${esc(t('cats')[x.cat])}</span>
         ${x.alarm?`<span class="tag tm${!x.done&&at<now?' past':''}" data-at="${at}"><svg><use href="#i-alarm"/></svg><bdi>${esc(fmtTime(x.time))}</bdi>${x.pre?` · ${esc(t('pres')[x.pre])}`:''}</span>`:''}
+        ${x.days.length?`<span class="tag rep"><svg><use href="#i-repeat"/></svg>${esc(repLabel(x.days))}</span>`:''}
         <span class="pri p-${x.pri}"><i></i>${esc(t('pris')[x.pri])}</span>
       </div>
       ${x.notes?`<div class="note" dir="auto">${esc(x.notes)}</div>`:''}
@@ -1153,7 +1209,7 @@ $('xCopy').addEventListener('click',async()=>{
 });
 
 /* ================= task sheet ================= */
-const sheet={open:false,editing:null,cat:'personal',pri:'low',pre:0};
+const sheet={open:false,editing:null,cat:'personal',pri:'low',pre:0,days:[]};
 function fillSheet(){
   const ed=!!sheet.editing;
   $('tsTitle').textContent=ed?t('editTask'):t('newTask');
@@ -1163,7 +1219,26 @@ function fillSheet(){
   seg($('fPri'),PRIS.map(p=>({v:p,html:`<span class="pri p-${p}" style="padding:0"><i></i></span>${esc(t('pris')[p])}`})),sheet.pri,v=>{sheet.pri=v});
   seg($('fPre'),PRES.map(p=>({v:p,html:esc(t('pres')[p])})),sheet.pre,v=>{sheet.pre=v});
   $('fPre').querySelectorAll('button').forEach((b,i)=>{b.title=t('preLong')[PRES[i]]});
+  fillRep();
 }
+const repKind=d=>!d.length?'none':sameDays(d,ALLDAYS)?'daily':sameDays(d,workDays())?'work':'custom';
+let repCustom=false;
+function fillRep(){
+  const k=repCustom?'custom':repKind(sheet.days);
+  seg($('fRep'),['none','daily','work','custom'].map(v=>({v,html:esc(t('rep')[v])})),k,v=>{
+    repCustom=v==='custom';
+    sheet.days=v==='none'?[]:v==='daily'?[...ALLDAYS]:v==='work'?workDays():(sheet.days.length?sheet.days:[dow($('fDate').value||todayYmd())]);
+    renderDays();
+  });
+  renderDays();
+}
+function renderDays(){
+  const box=$('fDays'),f=new Intl.DateTimeFormat(loc(),{weekday:'short'});
+  box.hidden=!(repCustom||repKind(sheet.days)==='custom');
+  box.innerHTML=ALLDAYS.map(d=>`<button type="button" class="wd" data-d="${d}" aria-pressed="${sheet.days.includes(d)}">${esc(f.format(new Date(2026,0,4+d)))}</button>`).join('');
+}
+$('fDays').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;
+  sheet.days=sheet.days.includes(d)?sheet.days.filter(x=>x!==d):[...sheet.days,d].sort();repCustom=true;renderDays()});
 function syncQuick(){
   const td=todayYmd(),v=$('fDate').value;
   [...$('fQuick').children].forEach(b=>b.setAttribute('aria-pressed',v===addPeriod(td,b.dataset.q)));
@@ -1175,7 +1250,7 @@ $('fCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!
 function nextHalfHour(){const d=new Date();const m=Math.ceil((d.getHours()*60+d.getMinutes()+1)/30)*30%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
 function openSheet(x,forceAlarm){
   sheet.open=true;sheet.editing=x?x.id:null;
-  sheet.cat=x?x.cat:'personal';sheet.pri=x?x.pri:'low';sheet.pre=x?x.pre:0;
+  sheet.cat=x?x.cat:'personal';sheet.pri=x?x.pri:'low';sheet.pre=x?x.pre:0;sheet.days=x&&x.days?[...x.days]:[];repCustom=false;
   $('fTitle').value=x?x.title:'';$('fNotes').value=x?x.notes:'';
   $('fDate').value=x?x.date:todayYmd();
   $('fAlarm').checked=forceAlarm||(x?x.alarm:false);
@@ -1198,12 +1273,13 @@ function submitSheet(){
     $('fTitle').focus();return;
   }
   const alarm=$('fAlarm').checked&&/^\d\d:\d\d$/.test($('fTime').value);
-  const data={title,cat:sheet.cat,pri:sheet.pri,date:$('fDate').value||todayYmd(),alarm,time:alarm?$('fTime').value:'',pre:alarm?sheet.pre:0,notes:$('fNotes').value.trim(),armed:Date.now()};
+  const days=[...sheet.days].sort();
+  const data={title,cat:sheet.cat,pri:sheet.pri,date:days.length?nextOcc($('fDate').value||todayYmd(),days):$('fDate').value||todayYmd(),days,alarm,time:alarm?$('fTime').value:'',pre:alarm?sheet.pre:0,notes:$('fNotes').value.trim(),armed:Date.now()};
   let x,changed=true;
   if(sheet.editing){
     x=tasks.find(y=>y.id===sheet.editing);
     if(x){
-      changed=['title','date','alarm','time','pre'].some(k=>x[k]!==data[k]);
+      changed=['title','date','alarm','time','pre'].some(k=>x[k]!==data[k])||!sameDays(x.days,days);
       Object.assign(x,data,{sample:false});
     }
     toast(t('updated'));
@@ -1213,7 +1289,7 @@ function submitSheet(){
     toast(t('added'));
   }
   save();hideSheet($('taskSheet'));render();
-  if(x&&alarm&&changed)autoClock(x);
+  if(x&&alarm&&changed)autoClock([x]);
 }
 $('tsSave').addEventListener('click',submitSheet);
 $('taskForm').addEventListener('submit',e=>{e.preventDefault();submitSheet()});
@@ -1239,6 +1315,7 @@ function buildICS(list){
     L.push('BEGIN:VEVENT',
       `UID:${x.id}-${x.date.replace(/-/g,'')}@mydailytasks.app`,
       'DTSTAMP:'+stamp,'DTSTART:'+icsUTC(start),'DTEND:'+icsUTC(end),
+      ...(x.days.length?[sameDays(x.days,ALLDAYS)?'RRULE:FREQ=DAILY':'RRULE:FREQ=WEEKLY;BYDAY='+x.days.map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join(',')]:[]),
       'SUMMARY:'+icsText(x.title),'DESCRIPTION:'+icsText(desc),
       'CATEGORIES:'+icsText(t('cats')[x.cat]),'PRIORITY:'+({high:1,med:5,low:9}[x.pri]),
       'STATUS:CONFIRMED','TRANSP:OPAQUE',
@@ -1325,7 +1402,7 @@ function runShortcut(lines){
   document.body.appendChild(a);a.click();a.remove();
   toast(t('clockSent')(lines.length)+(top?'':t('iframeNote')));
 }
-function autoClock(x){if(!scReady)return;const {lines}=clockLines([x]);if(lines.length)runShortcut(lines)}
+function autoClock(list){if(!scReady)return;const {lines}=clockLines(list);if(lines.length)runShortcut(lines)}
 function setReady(v){scReady=v;store.set(K.scReady,v)}
 
 /* ================= voice: speak a task, confirm, save ================= */
@@ -1359,10 +1436,14 @@ const V_STOP=['remind me to','remind me','set an alarm for','set an alarm','set 
   'منبه','تنبيه','تذكير','مهمه','لو سمحت','من فضلك','رجاءا','على','عل','ب','في','من','الي','ان','اني','حتى','و','يوم','الساعه','ساعه','بال','ال','عند'].map(normV).sort((a,b)=>b.length-a.length);
 function vPer(p){
   if(!p)return null;p=normV(p);
-  if(/^(am|a\.m\.|in the morning|ص|صباحا|فجرا|صبح|صباح|فجر|فجريه|ضحي)$/.test(p))return 'am';
+  if(/^(am|a\.m\.|in the morning|morning|ص|صباحا|فجرا|صبح|صباح|فجر|فجريه|ضحي)$/.test(p))return 'am';
   if(/^(ظهر|ظهريه|ظهرا)$/.test(p))return 'noon';
-  if(/^(ليل|ليلا|at night|tonight)$/.test(p))return 'night';
+  if(/^(ليل|ليلا|ليله|at night|night|tonight)$/.test(p))return 'night';
   return 'pm';
+}
+function defHour(w){
+  w=normV(w);const p=vPer(w);
+  return /noon/.test(w)?12:p==='am'?8:p==='noon'?12:p==='night'?21:/عصر|afternoon/.test(w)?16:/مغرب/.test(w)?18:19;
 }
 function vAdj(h,per){
   if(h>12||h===0||!per)return h>23?null:h;
@@ -1371,7 +1452,7 @@ function vAdj(h,per){
   if(per==='night')return h===12?0:h<=4?h:h+12;
   return h===12?12:h+12;
 }
-function parseVoice(raw){
+function parseVoice(raw,ctx={}){
   const orig=raw.replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim();
   let s=normV(orig);if(s.length!==orig.length)s=orig.toLowerCase();
   const mask=new Array(s.length).fill(false);
@@ -1391,10 +1472,22 @@ function parseVoice(raw){
   }else if((m=hit(vRe(`in\\s*(?:(\\d{1,3}|${vAlt(V_EN_N)})\\s*(minutes?|mins?|hours?|hrs?)|(an hour|half an hour|a minute|a few minutes))`)))){
     rel=m[2]?vToN(m[2])*(/^h/.test(m[3])?60:1):{'an hour':60,'half an hour':30,'a minute':1,'a few minutes':5}[m[4].toLowerCase()];
   }
+  /* repeat: every day / weekdays / every Sunday and Tuesday / weekly */
+  let days=null,weekly=false,perWord='';
+  {
+    const WDN='(?:ال)?(?:احد|اثنين|ثنين|ثلاثاء|ثلاثا|اربعاء|اربعا|خميس|جمعه|سبت)',WDE='(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)';
+    const pick=g=>[...new Set((g.match(/احد|اثنين|ثنين|ثلاثاء|ثلاثا|اربعاء|اربعا|خميس|جمعه|سبت|sunday|monday|tuesday|wednesday|thursday|friday|saturday/gi)||[]).map(w=>V_WD[w.toLowerCase()]))].sort();
+    if((m=hit(vRe(`كل\\s*(?:يوم\\s*)?((?:\\s*(?:و|,)?\\s*(?:يوم\\s*)?${WDN})+)`)))||(m=hit(vRe(`every\\s*((?:\\s*(?:and|,)?\\s*${WDE}s?)+)`)))||(m=hit(vRe(`on\\s*((?:\\s*(?:and|,)?\\s*${WDE}s)+)`))))days=pick(m[2]);
+    else if(hit(vRe(`(?:كل\\s*)?(?:ايام\\s*(?:ال)?(?:دوام|عمل|شغل)|يوم\\s*(?:ال)?دوام)|(?:every\\s*|on\\s*)?weekdays?|on\\s*workdays`)))days=workDays();
+    else if((m=hit(vRe(`(?:كل\\s*(صباح|ليله|مسا|مساء|عصر)|every\\s*(morning|night|evening|afternoon))`)))){days=[...ALLDAYS];perWord=m[2]||m[3];per=vPer(perWord)}
+    else if(hit(vRe(`(?:كل\\s*يوم|يوميا|كل\\s*الايام|روتين(?:ي)?\\s*(?:ال)?يومي|every\\s*day|everyday|daily|each\\s*day)`)))days=[...ALLDAYS];
+    else if(hit(vRe(`(?:كل\\s*اسبوع|every\\s*week|weekly)`)))weekly=true;
+  }
+  if(!days&&!weekly&&ctx.days)days=[...ctx.days];
   /* date */
   if(!rel){
     if(hit(vRe(`(?:و)?(?:بعد\\s*(?:باجر|باكر|بكره|بكرا|غد|الغد|غدا)|(?:the\\s*)?day after tomorrow)`)))date=addDays(td,2);
-    else if(hit(vRe(`(?:و)?(?:باجر|باكر|بكره|بكرا|غدا|غدوه|بالغد|tomorrow)`)))date=addDays(td,1);
+    else if(hit(vRe(`(?:و)?(?:باجر|باكر|بكره|بكرا|غدوه|بالغد|الغد|tomorrow)`)))date=addDays(td,1);
     else if((m=hit(vRe(`(?:و)?(اليوم|هاليوم|today|tonight|الليله|هالليله)`)))){date=td;if(/tonight|ليله/.test(m[2]))per='night'}
     else if((m=hit(vRe(`بعد\\s*(?:(${V_NUM})\\s*(يوم|ايام|اسبوع|اسابيع|شهر|اشهر|شهور|سنه|سنين|سنوات)|(يومين|اسبوعين|شهرين|سنتين|اسبوع|شهر|سنه))`)))
       ||(m=hit(vRe(`(?:in\\s*(?:(\\d{1,2}|${vAlt(V_EN_N)})\\s*(days?|weeks?|months?|years?)|a\\s*(day|week|month|year))|next\\s*(week|month|year))`)))){
@@ -1421,6 +1514,8 @@ function parseVoice(raw){
       date=vDate(d,mo,y);
     }
   }
+  if(!rel&&!date&&ctx.date)date=ctx.date;
+  const dateExp=date;
   /* clock time */
   const setPer=(a,b)=>{const p=vPer(a||b);if(p)per=p};
   const fr=(plus,minus)=>{
@@ -1438,11 +1533,13 @@ function parseVoice(raw){
     else if((m=hit(vRe(`at\\s*(\\d{1,2}|${vAlt(V_EN_N)})(?:\\s*o'?clock)?${V_PER}`)))){h=vToN(m[2].toLowerCase());setPer(m[3],m[4])}
     else if((m=hit(vRe(`(${V_NUM})${V_FRAC.slice(0,-1)}${V_PER}`)))){h=vToN(m[2]);fr(m[3],m[4]);setPer(m[5],m[6])}
     else if((m=hit(vRe(`(${V_NUM})${V_PER.slice(0,-1)}`)))){h=vToN(m[2]);setPer(m[3],m[4])}
+    else if((m=hit(new RegExp(`^(\\s*)(${V_NUM})${V_FRAC}(?!\\s*(?:دقيقه|دقايق|دقائق|ساعه|ساعات|يوم|ايام|اسبوع|اسابيع|شهر|سنه|minutes?|mins?|hours?|days?|weeks?))(?=$|[\\s,.!?])`,'i')))){h=vToN(m[2]);fr(m[3],m[4])}
     if(h!=null&&!(h>=0&&h<=23))h=null;
     if((m=hit(vRe(`(?:${V_PER_W}|${V_PER_A})`)))){
       setPer(m[2],m[3]);
-      if(h==null){const w=normV(m[2]||m[3]);h=/noon/.test(w)?12:per==='am'?8:per==='noon'?12:per==='night'?21:/عصر|afternoon/.test(w)?16:/مغرب/.test(w)?18:19}
+      if(h==null)h=defHour(m[2]||m[3]);
     }else if(h==null&&(m=hit(vRe(`(noon|midnight|نص الليل|منتصف الليل)`)))){h=/noon/i.test(m[2])?12:0;per=null}
+    else if(h==null&&perWord)h=defHour(perWord);
   }
   /* priority */
   if(hit(vRe(`(?:جدا\\s*)?(?:مهم|ضروري|عاجل|مستعجل|urgent|important)(?:\\s*جدا)?`)))pri='high';
@@ -1454,14 +1551,23 @@ function parseVoice(raw){
     const later=(day,x)=>atLocal(day,`${pad(x)}:${pad(mi)}`)>now;
     if(!per&&h>=1&&h<=12){
       const g=h===12?12:h<=6?h+12:h,alt=(g+12)%24;
-      if(date)H=g;
+      const c=ctx.prev&&!date?[g,alt].find(x=>`${pad(x)}:${pad(mi)}`>ctx.prev.time):undefined;
+      if(ctx.prev&&!date)H=c??g;
+      else if(date||days||weekly)H=g;
       else if(later(td,g))H=g;
       else if(later(td,alt))H=alt;
       else{H=g;date=addDays(td,1)}
     }
+    if(!date&&ctx.prev)date=`${pad(H)}:${pad(mi)}`>ctx.prev.time?ctx.prev.date:addDays(ctx.prev.date,1);
     if(!date)date=later(td,H)?td:addDays(td,1);
     time=`${pad(H)}:${pad(mi)}`;
   }
+  if(weekly&&!days)days=[dow(dateExp||td)];
+  if(days&&days.length){
+    let d=nextOcc(dateExp||td,days);
+    if(d===td&&time&&atLocal(d,time)<=now)d=nextOcc(addDays(td,1),days);
+    date=d;
+  }else days=[];
   /* title: what is left, minus filler words */
   const segs=[];let cur='',curN='';
   for(let i=0;i<=orig.length;i++){
@@ -1487,7 +1593,7 @@ function parseVoice(raw){
   const cat=/دراس|امتحان|محاضر|درس|واجب|جامع|مدرس|كورس|مذاكر|رياضيات|study|exam|class|lecture|homework|school|course/i.test(nAll)?'study'
     :/دكتور|طبيب|دوا|علاج|مستشف|صيدلي|اسنان|رياضه|جيم|نادي|تمرين|doctor|dentist|medicine|pill|gym|workout|hospital|pharmacy/i.test(nAll)?'health'
     :/دوام|شغل|اجتماع|ميتنج|مدير|ايميل|تقرير|عميل|عمل|work|meeting|office|email|report|client|boss/i.test(nAll)?'work':'personal';
-  return{title:title||(time?t('vDefTitle'):''),date:date||td,time,alarm:!!time,pre:time?pre:0,pri,cat};
+  return{title:title||(time?t('vDefTitle'):''),named:!!title,dateExp,days,date:date||td,time,alarm:!!time,pre:time?pre:0,pri,cat};
 }
 function vDate(d,mo,y){
   const now=new Date();let yy=y||now.getFullYear();
@@ -1498,7 +1604,7 @@ function vDate(d,mo,y){
 }
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,vState='idle',vDraft=null,vArLang='ar-IQ',vTimer=0;
+let rec=null,vState='idle',vArLang='ar-IQ',vTimer=0;
 function vSet(st){
   vState=st;$('vState').textContent=t('vSt')[st];
   $('vMic').classList.toggle('on',st==='listen');
@@ -1518,44 +1624,77 @@ function startRec(){
   try{r.start();vSet('listen')}catch(e){rec=null;vSet('err')}
 }
 function stopRec(){const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}if(vState==='listen')vSet($('vText').value.trim()?'done':'idle')}
+function splitVoice(txt){
+  return txt.replace(/(\S)\s+و\s*(?=(?:ب?ال)?ساع[ةه]\s|\d)/g,(m,c)=>/\d/.test(c)?m:c+'\n')
+    .split(/\s*(?:[,،;\n]|\.(?!\d)|\s(?:و\s*بعدين|بعدين|وبعد\s*ذلك|ثم|and then|then)\s)\s*/i).map(x=>x.trim()).filter(Boolean);
+}
+let vDrafts=[];
+function vParseAll(txt){
+  const groups=[];
+  for(const p of splitVoice(txt)){if(groups.length&&!parseVoice(p).named)groups[groups.length-1]+=' '+p;else groups.push(p)}
+  while(groups.length>1&&!parseVoice(groups[0]).named)groups.splice(0,2,groups[0]+' '+groups[1]);
+  const ctx={days:$('vDaily').checked?[...ALLDAYS]:null};
+  return groups.map(g=>{const d=parseVoice(g,ctx);if(d.dateExp)ctx.date=d.dateExp;if(d.days.length)ctx.days=d.days;if(d.time)ctx.prev={date:d.date,time:d.time};return d});
+}
+const vWhen=d=>{const dn=dayName(d.date);return (dn?dn+' · ':'')+shortDate(d.date)};
 function vAnalyze(){
   const txt=$('vText').value.trim();
-  if(!txt){vDraft=null;$('vPreview').innerHTML='';return}
-  vDraft=parseVoice(txt);
-  const d=vDraft,dn=dayName(d.date),row=(k,v,dir)=>`<div class="v-row"><span>${esc(t(k))}</span><b${dir?' dir="auto"':''}>${v}</b></div>`;
-  $('vPreview').innerHTML=`<p class="v-q">${esc(t('vQ'))}</p>
+  vDrafts=txt?vParseAll(txt):[];
+  vRender();
+}
+function vRender(){
+  const ds=vDrafts;
+  if(!ds.length){$('vPreview').innerHTML='';return}
+  const again=`<button type="button" class="sec-btn" data-v="again"><svg><use href="#i-mic"/></svg>${esc(t('vAgain'))}</button>`;
+  if(ds.length===1){
+    const d=ds[0],row=(k,v,dir)=>`<div class="v-row"><span>${esc(t(k))}</span><b${dir?' dir="auto"':''}>${v}</b></div>`;
+    $('vPreview').innerHTML=`<p class="v-q">${esc(t('vQ'))}</p>
     <div class="grp v-card">
       ${row('vTask',d.title?esc(d.title):`<em class="v-miss">${esc(t('vNoTitle'))}</em>`,true)}
-      ${row('vDay',esc((dn?dn+' · ':'')+shortDate(d.date)))}
+      ${row('vDay',esc(vWhen(d)))}
       ${row('vTime',d.alarm?esc(fmtTime(d.time)):esc(t('vNoAlarm')))}
+      ${d.days.length?row('vRep',esc(repLabel(d.days))):''}
       ${d.pre?row('vPre',esc(t('preLong')[d.pre])):''}
       ${row('cat',esc(t('cats')[d.cat]))}
       ${row('pri',esc(t('pris')[d.pri]))}
     </div>
     <button type="button" class="wide-btn" data-v="yes"${d.title?'':' disabled'}>${esc(t('vYes'))}</button>
-    <div class="v-btns"><button type="button" class="sec-btn" data-v="edit"><svg><use href="#i-edit"/></svg>${esc(t('vEdit'))}</button><button type="button" class="sec-btn" data-v="again"><svg><use href="#i-mic"/></svg>${esc(t('vAgain'))}</button></div>`;
+    <div class="v-btns"><button type="button" class="sec-btn" data-v="edit"><svg><use href="#i-edit"/></svg>${esc(t('vEdit'))}</button>${again}</div>`;
+    return;
+  }
+  const n=ds.filter(d=>d.title).length;
+  $('vPreview').innerHTML=`<p class="v-q">${esc(t('vQn')(ds.length))}</p>
+    <div class="grp v-card">${ds.map((d,i)=>`<div class="v-item"><div><b dir="auto">${d.title?esc(d.title):`<em class="v-miss">${esc(t('vNoTitle'))}</em>`}</b><small>${esc([vWhen(d),d.alarm?fmtTime(d.time):t('vNoAlarm'),d.days.length?repLabel(d.days):''].filter(Boolean).join(' · '))}</small></div><button type="button" class="v-x" data-v="rm" data-i="${i}" aria-label="${esc(t('deleteA'))}"><svg><use href="#i-x"/></svg></button></div>`).join('')}</div>
+    <button type="button" class="wide-btn" data-v="yes"${n?'':' disabled'}>${esc(t('vSaveAll')(n))}</button>
+    <div class="v-btns">${again}</div>`;
 }
-function openVoice(){
-  $('vText').value='';$('vPreview').innerHTML='';vDraft=null;vSet('idle');
+function openVoice(routine){
+  $('vText').value='';vDrafts=[];vRender();vSet('idle');
+  $('vDaily').checked=routine;
+  $('vTitle').textContent=t(routine?'mRoutine':'vTitle');$('vHint').textContent=t(routine?'vRoutineEx':'vEx');
   showSheet($('voiceSheet'));
   startRec();
 }
-$('micBtn').addEventListener('click',openVoice);
+$('micBtn').addEventListener('click',()=>openVoice(false));
 $('vMic').addEventListener('click',()=>{if(rec){const r=rec;try{r.stop()}catch(e){stopRec()}}else startRec()});
 $('vText').addEventListener('input',()=>{clearTimeout(vTimer);vTimer=setTimeout(vAnalyze,250)});
 $('vText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();vAnalyze()}});
+$('vDaily').addEventListener('change',vAnalyze);
 $('vPreview').addEventListener('click',e=>{
-  const b=e.target.closest('[data-v]');if(!b||!vDraft)return;
-  const d=vDraft;
-  if(b.dataset.v==='yes'){
-    if(!d.title)return;
-    const x=sanitize({...d,notes:'',id:uid(),created:Date.now(),armed:Date.now(),done:false});
-    tasks.push(x);save();hideSheet($('voiceSheet'));render();toast(t('added'));
-    if(x.alarm)autoClock(x);
-  }else if(b.dataset.v==='edit'){
-    hideSheet($('voiceSheet'));openSheet({...d,notes:''},d.alarm);
-  }else{
-    stopRec();$('vText').value='';$('vPreview').innerHTML='';vDraft=null;startRec();
+  const b=e.target.closest('[data-v]');if(!b)return;
+  const v=b.dataset.v;
+  if(v==='yes'){
+    const xs=vDrafts.filter(d=>d.title).map(d=>sanitize({...d,notes:'',id:uid(),created:Date.now(),armed:Date.now(),done:false}));
+    if(!xs.length)return;
+    tasks.push(...xs);save();hideSheet($('voiceSheet'));render();
+    toast(xs.length>1?t('addedN')(xs.length):t('added'));
+    autoClock(xs.filter(x=>x.alarm));
+  }else if(v==='edit'&&vDrafts.length===1){
+    const d=vDrafts[0];hideSheet($('voiceSheet'));openSheet({...d,notes:''},d.alarm);
+  }else if(v==='rm'){
+    vDrafts.splice(+b.dataset.i,1);vRender();
+  }else if(v==='again'){
+    stopRec();$('vText').value='';vDrafts=[];vRender();startRec();
   }
 });
 
@@ -1575,6 +1714,7 @@ function closeMenu(){
   $('scrim').classList.remove('clear');if(!openSheets.length)$('scrim').classList.remove('open');
 }
 $('moreBtn').addEventListener('click',()=>{if(menuOpen)closeMenu();else openMenu()});
+$('mRoutine').addEventListener('click',()=>{closeMenu();openVoice(true)});
 $('mSendAll').addEventListener('click',()=>{closeMenu();openSend(upcomingAlarms(),false)});
 $('mSound').addEventListener('click',()=>{
   soundOn=!soundOn;store.set(K.sound,soundOn);$('mSound').setAttribute('aria-checked',soundOn);
@@ -1846,7 +1986,7 @@ function checkAlarms(){
 }
 let shownDay=todayYmd();
 function tickMinute(){
-  if(todayYmd()!==shownDay){shownDay=todayYmd();$('today').textContent=fmtToday();render()}
+  if(todayYmd()!==shownDay){shownDay=todayYmd();rollRepeats();$('today').textContent=fmtToday();render()}
   const now=Date.now();
   document.querySelectorAll('.tm[data-at]').forEach(el=>{
     const x=tasks.find(y=>y.id===el.closest('.task').dataset.id);
