@@ -1,0 +1,15 @@
+{
+  "name": "video-publisher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private single-user PWA for pre-flight checking and publishing pre-edited videos to multiple platforms.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "NODE_ENV=development COOKIE_SECURE=false node --watch server/server.js",
+    "set-passcode": "node scripts/set-passcode.js",
+    "totp-setup": "node scripts/totp-setup.js",
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Video Publisher</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Publisher">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/app.js"></script>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <img src="/icons/icon-192.png" alt="" width="64" height="64" class="login-icon">
+    <h1>Video Publisher</h1>
+    <p class="muted">Private · single user</p>
+    <input type="text" name="username" value="owner" autocomplete="username" hidden>
+    <label class="field"><span>Passcode</span>
+      <input id="passcode" type="password" autocomplete="current-password" required maxlength="256" enterkeyhint="go">
+    </label>
+    <label class="field" id="totpField" hidden><span>6-digit code</span>
+      <input id="totp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+    </label>
+    <button class="btn primary big" type="submit">Unlock</button>
+    <p id="loginError" class="error" role="alert"></p>
+  </form>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" hidden>
+  <header class="topbar">
+    <h1 id="title">Publish</h1>
+    <div class="topbar-right">
+      <span id="modeBadge" class="badge sim" hidden>SIMULATION</span>
+      <span id="killBadge" class="badge danger" hidden>PAUSED</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======== PUBLISH TAB ======== -->
+    <section id="tab-publish" class="tab">
+      <div class="presets" id="presets" aria-label="Presets"></div>
+
+      <div class="card">
+        <label class="picker" id="picker">
+          <input type="file" id="fileInput" accept="video/*,.mp4,.mov,.m4v,.webm">
+          <span class="picker-icon">🎬</span>
+          <span class="picker-text"><strong id="pickTitle">Choose video</strong><small id="pickSub">Photos, Files, or iCloud Drive · nothing uploads yet</small></span>
+        </label>
+        <div id="fastResult" class="fast" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="row-label">Orientation</div>
+        <div class="seg" id="orientSeg" role="radiogroup">
+          <button data-v="vertical" role="radio">▯ Vertical 9:16</button>
+          <button data-v="horizontal" role="radio">▭ Horizontal 16:9</button>
+        </div>
+        <div id="orientWarn" class="inline-warn" hidden></div>
+        <label class="toggle-row"><span>🎙️ Podcast / talking-head mode <small>stricter silence &amp; audio checks</small></span><input type="checkbox" id="podcastMode" class="switch"></label>
+      </div>
+
+      <div class="card">
+        <div class="row-label">Platforms</div>
+        <div class="platform-grid" id="platformGrid"></div>
+      </div>
+
+      <div class="card" id="previewCard" hidden>
+        <div class="row-label between"><span>Preview &amp; Safe Zones</span>
+          <button class="link" id="compareBtn" type="button">Compare 9:16 vs 16:9</button></div>
+        <div class="stage-wrap"><div class="stage" id="stage">
+          <video id="preview" playsinline controls muted preload="metadata"></video>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+        </div></div>
+        <div class="chips" id="overlayChips"></div>
+        <div id="compare" class="compare" hidden></div>
+      </div>
+
+      <div class="card" id="reportCard" hidden>
+        <div class="row-label between"><span>Pre-flight report</span><span id="overallBadge"></span></div>
+        <div id="progressLine" class="progress-line" hidden><div></div><span></span></div>
+        <details class="meta-details" open><summary>File details</summary><dl id="metaTable" class="meta"></dl></details>
+        <div class="audio-panel" id="audioPanel">
+          <div class="row-label between"><span>🔊 Audio &amp; silence guard</span><button class="btn small" id="analyzeAudioBtn" type="button">Analyze audio</button></div>
+          <canvas id="wave" class="wave" hidden></canvas>
+          <div id="audioSummary" class="audio-summary"></div>
+        </div>
+        <div id="readinessSummary" class="readiness-summary"></div>
+        <div id="readiness"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-label">Caption, description &amp; hashtags</div>
+        <textarea id="caption" rows="4" placeholder="One caption for every platform. #hashtags welcome." enterkeyhint="done"></textarea>
+        <input id="ytTitle" type="text" maxlength="100" placeholder="YouTube title (defaults to first caption line)">
+        <div id="counters" class="counters"></div>
+        <details id="overridesBox"><summary>Per-platform text overrides</summary><div id="overrides"></div></details>
+      </div>
+
+      <div class="card">
+        <div class="row-label">Pre-publish checklist</div>
+        <div id="checklist" class="checklist"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-label">Later?</div>
+        <label class="field inline"><span>Schedule</span><input type="datetime-local" id="scheduleAt"></label>
+        <div class="btn-row">
+          <button class="btn" id="saveDraftBtn" type="button">💾 Save draft</button>
+          <button class="btn" id="savePresetBtn" type="button">⭐ Save as preset</button>
+          <button class="btn ghost" id="resetBtn" type="button">Reset</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </section>
+
+    <!-- ======== ACTIVITY TAB ======== -->
+    <section id="tab-activity" class="tab" hidden>
+      <div class="card">
+        <div class="row-label">Today's publish counters (rolling 24 h)</div>
+        <div id="counterBars" class="counter-bars"></div>
+      </div>
+      <div class="seg small" id="activitySeg">
+        <button data-v="jobs" class="on">Publishes</button>
+        <button data-v="audit">Audit trail</button>
+      </div>
+      <div id="jobFilter" class="chips"></div>
+      <div id="jobList"></div>
+      <div id="auditView" hidden>
+        <div class="btn-row">
+          <button class="btn small" id="verifyBtn" type="button">🔗 Verify log integrity</button>
+          <a class="btn small" href="/api/audit/export?format=csv" download>⬇ CSV</a>
+          <a class="btn small" href="/api/audit/export?format=jsonl" download>⬇ JSONL</a>
+        </div>
+        <p id="verifyResult" class="muted"></p>
+        <div id="auditList" class="audit-list"></div>
+      </div>
+    </section>
+
+    <!-- ======== DRAFTS TAB ======== -->
+    <section id="tab-drafts" class="tab" hidden>
+      <p class="muted pad">Drafts stay on this device (including the video) until you publish.</p>
+      <div id="draftList"></div>
+    </section>
+
+    <!-- ======== SETTINGS TAB ======== -->
+    <section id="tab-settings" class="tab" hidden>
+      <div class="card">
+        <div class="row-label">Safety</div>
+        <label class="toggle-row danger"><span>⛔ Pause all publishing <small>kill switch — blocks new and scheduled posts</small></span><input type="checkbox" id="killSwitch" class="switch"></label>
+        <label class="toggle-row"><span>YouTube channel is verified <small>allows uploads &gt; 15 min without warning</small></span><input type="checkbox" id="ytVerified" class="switch"></label>
+        <div id="serverInfo" class="muted small-text"></div>
+      </div>
+      <div class="card">
+        <div class="row-label">Alerts</div>
+        <label class="toggle-row"><span>🔔 Sound alerts <small>analysis done · warnings · publish result</small></span><input type="checkbox" id="prefChimes" class="switch"></label>
+        <button class="btn small" id="testChime" type="button">Test sounds</button>
+      </div>
+      <div class="card">
+        <div class="row-label">Analysis</div>
+        <label class="toggle-row"><span>Auto-run audio analysis <small>off = Fast Pre-Check only until you tap Analyze (saves memory/battery)</small></span><input type="checkbox" id="prefAutoAudio" class="switch"></label>
+        <label class="field"><span>Silence threshold: <b id="silDbVal"></b> dBFS</span><input type="range" id="prefSilDb" min="-65" max="-30" step="1"></label>
+        <label class="field"><span>Flag silences longer than: <b id="minSilVal"></b> s (podcast mode uses ⅔ of this)</span><input type="range" id="prefMinSil" min="1" max="8" step="0.5"></label>
+      </div>
+      <div class="card">
+        <div class="row-label">Platforms (server configuration)</div>
+        <div id="platformModes" class="mode-table"></div>
+        <p class="muted small-text">Modes are set in the server's <code>.env</code> — API keys never reach this device.</p>
+      </div>
+      <div class="card">
+        <div class="row-label">Presets</div>
+        <div id="customPresets"></div>
+      </div>
+      <div class="card">
+        <div class="row-label">Session</div>
+        <div class="btn-row">
+          <button class="btn" id="logoutBtn" type="button">Lock (sign out)</button>
+          <button class="btn danger" id="logoutAllBtn" type="button">Sign out all devices</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="publishbar" id="publishBar">
+    <div class="publish-summary" id="publishSummary">Choose a video to start</div>
+    <button class="btn primary" id="publishBtn" type="button" disabled>Publish</button>
+  </div>
+
+  <nav class="tabbar">
+    <button data-tab="publish" class="on"><span>⬆︎</span>Publish</button>
+    <button data-tab="activity"><span>📋</span>Activity<i id="activityDot" hidden></i></button>
+    <button data-tab="drafts"><span>🗂️</span>Drafts</button>
+    <button data-tab="settings"><span>⚙︎</span>Settings</button>
+  </nav>
+</div>
+
+<dialog id="confirmDlg" class="sheet">
+  <form method="dialog" id="confirmForm">
+    <h2 id="confirmTitle">Confirm publish</h2>
+    <div id="confirmBody"></div>
+    <div id="uploadProgress" class="progress-line" hidden><div></div><span></span></div>
+    <div class="btn-row end">
+      <button class="btn" value="cancel" id="confirmCancel">Cancel</button>
+      <button class="btn primary" value="ok" id="confirmOk">Publish</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
