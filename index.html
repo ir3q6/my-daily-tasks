@@ -27,7 +27,7 @@ if(!dk&&!sd)document.querySelector('meta[name=apple-mobile-web-app-status-bar-st
   --ink:#000000;--ink2:#8E8E93;--ink3:rgba(60,60,67,.3);
   --blue:#007AFF;--green:#34C759;--orange:#FF9500;--red:#FF3B30;
   --indigo:#5856D6;--purple:#AF52DE;--teal:#30B0C7;--pink:#FF2D55;
-  --sep:rgba(60,60,67,.12);--glass:rgba(242,242,247,.72);--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  --sep:rgba(60,60,67,.1);--glass:rgba(242,242,247,.72);--shadow:0 1px 1px rgba(0,0,0,.03),0 4px 16px rgba(0,0,0,.045);
   --amb1:rgba(0,122,255,.16);--amb2:rgba(255,149,0,.12);--desk:#E9E9EF;--segon:#FFFFFF;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","IBM Plex Sans Arabic","Tajawal","Segoe UI",Roboto,sans-serif;
   --ease:cubic-bezier(.32,.72,0,1);
@@ -106,6 +106,8 @@ main{flex:1;padding:6px 16px 130px}
 .seg button.on{font-weight:600}
 .seg button em{font-style:normal;font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
 
+.tap-hint{margin:0 4px 4px;font-size:12px;color:var(--ink2)}
+.tap-hint[hidden]{display:none}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 2px;color:var(--ink2);font-size:13px}
 .sec-h b{font-weight:700;color:var(--ink);font-size:22px}
 .day-h{margin:16px 4px 8px;font-size:15px;font-weight:600;color:var(--ink2);display:flex;justify-content:space-between;gap:8px}
@@ -114,8 +116,8 @@ main{flex:1;padding:6px 16px 130px}
 .day-h small{font-weight:500;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
 
 /* task list */
-.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.task{display:flex;gap:12px;padding:14px 14px 10px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);animation:in .4s var(--ease) both;transition:background-color .3s}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.task{display:flex;gap:12px;padding:14px 16px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);animation:in .4s var(--ease) both;transition:background-color .3s}
 @keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .task.out{animation:out .28s ease forwards}
 @keyframes out{to{opacity:0;transform:scale(.96)}}
@@ -125,7 +127,11 @@ main{flex:1;padding:6px 16px 130px}
 .chk.on{background:var(--green);border-color:var(--green);animation:spring .5s cubic-bezier(.34,1.56,.64,1)}
 .chk.on svg{stroke-dashoffset:0;transition:stroke-dashoffset .35s .1s ease}
 @keyframes spring{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
-.tb{flex:1}
+.tb{flex:1;cursor:pointer}
+.acts-w{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.task.open .acts-w{grid-template-rows:1fr}
+.acts-w>.acts{overflow:hidden;min-height:0}
+.task.open{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blue) 35%,transparent),var(--shadow)}
 .ttl{font-size:17px;font-weight:500;line-height:1.3;display:inline;background:linear-gradient(currentColor,currentColor) no-repeat 0 55%/0 1.5px;transition:background-size .35s var(--ease),color .3s;overflow-wrap:anywhere}
 [dir=rtl] .ttl{background-position:100% 55%}
 .task.done .ttl{background-size:100% 1.5px;color:var(--ink2)}
@@ -143,7 +149,8 @@ main{flex:1;padding:6px 16px 130px}
 .p-low i{background:var(--ink3)}.p-med i{background:var(--orange)}.p-high i{background:var(--red)}
 .p-high{color:var(--red);font-weight:600}
 .note{margin-top:6px;font-size:14px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.acts{display:flex;gap:4px;margin-top:8px;margin-inline-start:-8px;flex-wrap:wrap}
+.acts{display:flex;gap:4px;padding-top:0;margin-inline-start:-8px;flex-wrap:wrap;transition:padding-top .3s var(--ease)}
+.task.open .acts{padding-top:10px}
 .act{height:38px;min-width:42px;padding:0 10px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:600;color:var(--blue);transition:background-color .2s,transform .15s}
 .act:hover{background:var(--fill)}
 .act:active{transform:scale(.92);background:var(--fill2)}
@@ -216,20 +223,34 @@ main{flex:1;padding:6px 16px 130px}
 .sec-btn svg{width:18px;height:18px}
 .wide-btn:disabled{opacity:.4}
 #vModeSeg{margin-bottom:14px}
-.wz{margin-bottom:14px}
-.wz-top{display:flex;justify-content:space-between;align-items:center;margin:0 4px 6px;font-size:13px;color:var(--ink2)}
-.wz-top .txt-btn{font-size:14px}
-.wz-q{font-size:26px;font-weight:700;margin:0 4px 4px}
-.wz-h{margin:0 4px 10px;color:var(--ink2);font-size:14px}
-.wz-heard{min-height:46px;border-radius:14px;background:var(--card);padding:12px 14px;font-size:18px;font-weight:600;margin-bottom:6px}
-.wz-heard:empty::before{content:attr(data-ph);color:var(--ink3);font-weight:500}
-.wz-heard.bad{box-shadow:inset 0 0 0 2px var(--red)}
-.wz-bar{height:4px;border-radius:4px;background:var(--fill);overflow:hidden;margin:0 2px 4px}
-.wz-bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:4px}
-.wz-pause{margin:0 4px 10px;font-size:12px;color:var(--ink2)}
-.wz-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.wz{margin-bottom:8px}
+.wz-top{display:flex;align-items:center;gap:12px;margin:2px 2px 12px}
+.wz-steps{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wz-steps i{height:5px;border-radius:5px;background:var(--fill2);transition:background-color .3s}
+.wz-steps i.on{background:var(--blue)}
+.wz-steps i.cur{background:color-mix(in srgb,var(--blue) 45%,transparent)}
+.wz-spk{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:17px;box-shadow:var(--shadow);flex:none}
+.wz-card{background:var(--card);border-radius:22px;padding:18px 16px 8px;box-shadow:var(--shadow);margin-bottom:14px}
+.wz-n{display:block;color:var(--blue);font-weight:600;font-size:13px;margin-bottom:2px}
+.wz-q{font-size:26px;font-weight:700;margin:0 0 4px;line-height:1.25}
+.wz-h{margin:0 0 14px;color:var(--ink2);font-size:14px}
+.wz-card #vTextGrp{margin-bottom:10px;background:var(--bg);border-radius:16px}
+.v-field{position:relative}
+.wz-heard{display:none}
+.wz-card .wz-heard{display:block;position:absolute;inset:0;padding:14px 16px;font-size:19px;font-weight:600;pointer-events:none;overflow:hidden;line-height:1.35}
+.wz-heard:empty::before{content:attr(data-ph);color:var(--ink2);font-weight:500;font-size:15px}
+.wz-heard.bad:empty::before{color:var(--red)}
+.wz-card #vText{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--blue);min-height:72px;font-size:19px;resize:none}
+.wz-card #vText::placeholder{color:transparent;-webkit-text-fill-color:transparent}
+.wz-bar{height:4px;border-radius:4px;background:var(--fill);overflow:hidden;margin:0 2px 6px}
+.wz-bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:4px;transition:width .2s linear}
+.wz-pause{margin:0 2px 12px;font-size:12px;color:var(--ink2)}
+.wz-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.wz-chips:empty{display:none}
 .wz-chips button{min-height:38px;padding:0 14px;border-radius:9999px;background:var(--fill);font-weight:600;font-size:15px}
 .wz-chips button.main{background:var(--blue);color:#fff}
+.wz-sum .v-row{padding:10px 16px}
+.wz-sum .v-row span{font-size:14px}.wz-sum .v-row b{font-size:15px}
 .v-row.cur{background:color-mix(in srgb,var(--blue) 10%,transparent)}
 .v-row .dash{color:var(--ink3)}
 .wdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 12px 12px}
@@ -539,6 +560,7 @@ a.cp{text-decoration:none}
       <div class="w-row"><button class="txt-btn" id="wTour"></button><button class="txt-btn" id="wSample"></button></div>
     </div>
     <div class="sec-h" id="secH"><b id="listTitle"></b><span id="listCount"></span></div>
+    <p class="tap-hint" id="tapHint"></p>
     <div id="list"></div>
     <div class="empty" id="empty" hidden><svg><use href="#i-empty"/></svg><b id="emptyT"></b><span id="emptyS"></span></div>
     <p class="sample-note" id="sampleNote" hidden><span id="sampleT"></span><br><button class="txt-btn" id="sampleDel"></button></p>
@@ -655,14 +677,17 @@ a.cp{text-decoration:none}
     <div class="seg" id="vModeSeg"></div>
     <div class="v-top" id="vTop"><button type="button" class="v-mic" id="vMic"><svg><use href="#i-mic"/></svg></button><p id="vState" aria-live="polite"></p></div>
     <div class="wz" id="wz" hidden>
-      <div class="wz-top"><span id="wzStep"></span><button type="button" class="txt-btn" id="wzSpeak"></button></div>
-      <h3 class="wz-q" id="wzQ" aria-live="assertive"></h3>
-      <p class="wz-h" id="wzHint"></p>
-      <div class="wz-heard" id="wzHeard" dir="auto"></div>
-      <div class="wz-bar"><i id="wzBar"></i></div>
-      <p class="wz-pause" id="wzPause"></p>
-      <div class="wz-chips" id="wzChips"></div>
-      <div class="grp v-card" id="wzSum"></div>
+      <div class="wz-top"><div class="wz-steps" id="wzSteps"></div><button type="button" class="wz-spk" id="wzSpeak"></button></div>
+      <div class="wz-card">
+        <small class="wz-n" id="wzStep"></small>
+        <h3 class="wz-q" id="wzQ" aria-live="assertive"></h3>
+        <p class="wz-h" id="wzHint"></p>
+        <div id="wzMicSlot"></div>
+        <div class="wz-bar"><i id="wzBar"></i></div>
+        <p class="wz-pause" id="wzPause"></p>
+        <div class="wz-chips" id="wzChips"></div>
+      </div>
+      <div class="grp v-card wz-sum" id="wzSum"></div>
       <div class="v-btns"><button type="button" class="sec-btn" id="wzBack"></button><button type="button" class="sec-btn" id="wzNext"></button></div>
     </div>
     <div class="grp v-free" id="vDailyGrp"><div class="row ico">
@@ -670,7 +695,7 @@ a.cp{text-decoration:none}
       <label for="vDaily" id="lVDaily"></label>
       <span class="switch"><input type="checkbox" id="vDaily" role="switch"><span></span></span>
     </div></div>
-    <div class="grp" id="vTextGrp"><div class="row"><textarea class="in" dir="auto" id="vText" rows="2" maxlength="300"></textarea></div></div>
+    <div class="grp" id="vTextGrp"><div class="row v-field"><textarea class="in" dir="auto" id="vText" rows="2" maxlength="300"></textarea><div class="wz-heard" id="wzHeard" dir="auto" aria-live="polite"></div></div></div>
     <p class="hint v-free" id="vHint"></p>
     <div class="v-free" id="vPreview"></div>
   </div>
@@ -803,8 +828,8 @@ msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحس
     vModes:{guide:'سؤال وجواب',free:'جملة واحدة'},wzPh:'هنا يظهر كلامك',
     wzQ:{day:'أي يوم؟',time:'ما الوقت؟',pri:'ما الأولوية؟',name:'ما اسم المهمة؟',ok:'هل أحفظها؟'},
     wzH:{day:'مثلًا: اليوم، باجر، الخميس، بعد أسبوع، كل يوم',time:'مثلًا: 5 العصر، 7 ونص الصبح — أو قل «بدون»',pri:'عادي، متوسط، أو عاجل',name:'مثلًا: موعد الطبيب',ok:'قل «نعم» للحفظ، أو «لا» للتعديل'},
-    wzStep:(i,n)=>`السؤال ${i} من ${n}`,wzRetry:'لم أفهم، أعد من فضلك',wzListen:'تكلّم الآن…',wzPause:'عندما تسكت 3 ثوانٍ أنتقل للسؤال التالي',
-    wzKb:'اضغط 🎤 في لوحة المفاتيح وتكلّم.',wzBack:'رجوع',wzNext:'التالي',wzSpkOn:'🔊 قراءة الأسئلة',wzSpkOff:'🔇 قراءة الأسئلة',wzIn1h:'بعد ساعة',
+    wzStep:(i,n)=>`السؤال ${i} من ${n}`,wzRetry:'لم أفهم، أعد من فضلك',wzListen:'🎤 تكلّم الآن… (زر المايك أسفل لوحة المفاتيح)',wzPause:'عندما تسكت 3 ثوانٍ أنتقل للسؤال التالي',
+    tapHint:'اضغط على أي مهمة لتظهر خياراتها: تركيز، إرسال، تعديل، حذف',wzTap:'👆 اضغط هنا، ثم زر 🎤 في لوحة المفاتيح',wzSpk:'قراءة الأسئلة بصوت',wzBack:'رجوع',wzNext:'التالي',wzIn1h:'بعد ساعة',
     voiceL:'إضافة بالصوت',vTitle:'إضافة بالصوت',vPh:'مثال: ذكرني باجر الساعة 5 العصر أروح للطبيب',
     vEx:'قل مثلًا: «بعد نص ساعة طفّي الفرن» · «اجتماع يوم الخميس الساعة 10 ونص الصبح وذكرني قبلها بربع ساعة» · «باجر 7 الصبح رياضة». تقدر تكتب أو تعدّل النص هنا أيضًا.',
     vSt:{idle:'اضغط الميكروفون وتكلّم',listen:'أستمع… تكلّم الآن',done:'راجع التفاصيل بالأسفل',nospeech:'لم أسمع شيئًا — اضغط الميكروفون وحاول مرة أخرى',denied:'الميكروفون غير مسموح — اسمح به من الإعدادات، أو اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',err:'تعذّر التعرّف على الصوت — اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',kb:'اضغط زر الميكروفون 🎤 في لوحة المفاتيح وتكلّم، ثم اضغط «تم». إذا لم يظهر: الإعدادات ← عام ← لوحة المفاتيح ← فعّل «الإملاء».'},
@@ -913,8 +938,8 @@ msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for to
     vModes:{guide:'Step by step',free:'One sentence'},wzPh:'What you say appears here',
     wzQ:{day:'Which day?',time:'What time?',pri:'What priority?',name:'What’s the task called?',ok:'Shall I save it?'},
     wzH:{day:'e.g. today, tomorrow, Thursday, in a week, every day',time:'e.g. 5 pm, 7:30 am — or say “none”',pri:'Low, medium or high',name:'e.g. Doctor appointment',ok:'Say “yes” to save or “no” to edit'},
-    wzStep:(i,n)=>`Question ${i} of ${n}`,wzRetry:'I didn’t get that — please say it again',wzListen:'Speak now…',wzPause:'After 3 seconds of silence I move to the next question',
-    wzKb:'Tap 🎤 on the keyboard and speak.',wzBack:'Back',wzNext:'Next',wzSpkOn:'🔊 Read questions',wzSpkOff:'🔇 Read questions',wzIn1h:'In 1 hour',
+    wzStep:(i,n)=>`Question ${i} of ${n}`,wzRetry:'I didn’t get that — please say it again',wzListen:'🎤 Speak now… (mic key at the bottom of the keyboard)',wzPause:'After 3 seconds of silence I move to the next question',
+    tapHint:'Tap a task to show its options: focus, send, edit, delete',wzTap:'👆 Tap here, then 🎤 on the keyboard',wzSpk:'Read questions aloud',wzBack:'Back',wzNext:'Next',wzIn1h:'In 1 hour',
     voiceL:'Add by voice',vTitle:'Add by Voice',vPh:'e.g. Remind me tomorrow at 5 pm to call the doctor',
     vEx:'Try: “In 30 minutes turn off the oven” · “Meeting on Thursday at 10:30 am, remind me 15 minutes before” · “Tomorrow 7 am gym”. You can also type or fix the text here.',
     vSt:{idle:'Tap the mic and speak',listen:'Listening… speak now',done:'Check the details below',nospeech:'I didn’t hear anything — tap the mic and try again',denied:'Microphone not allowed — allow it in Settings, or tap the box and use the keyboard mic',err:'Couldn’t recognise speech — tap the box and use the keyboard mic',kb:'Tap the 🎤 mic on the keyboard and speak, then tap Done. If you don’t see it: Settings → General → Keyboard → turn on Dictation.'},
@@ -1145,15 +1170,15 @@ function taskHTML(x){
         <span class="tag c-${x.cat}"><svg><use href="#${CAT_ICON[x.cat]}"/></svg>${esc(t('cats')[x.cat])}</span>
         ${x.alarm?`<span class="tag tm${!x.done&&at<now?' past':''}" data-at="${at}"><svg><use href="#i-alarm"/></svg><bdi>${esc(fmtTime(x.time))}</bdi>${x.pre?` · ${esc(t('pres')[x.pre])}`:''}</span>`:''}
         ${x.days.length?`<span class="tag rep"><svg><use href="#i-repeat"/></svg>${esc(repLabel(x.days))}</span>`:''}
-        <span class="pri p-${x.pri}"><i></i>${esc(t('pris')[x.pri])}</span>
+        ${x.pri!=='low'?`<span class="pri p-${x.pri}"><i></i>${esc(t('pris')[x.pri])}</span>`:''}
       </div>
       ${x.notes?`<div class="note" dir="auto">${esc(x.notes)}</div>`:''}
-      <div class="acts">
+      <div class="acts-w"><div class="acts">
         <button class="act" data-a="focus"><svg><use href="#i-play"/></svg>${esc(t('focus'))}</button>
         <button class="act ios" data-a="send"><svg><use href="#i-phone"/></svg>iOS</button>
         <button class="act edit" data-a="edit" aria-label="${esc(t('edit'))}"><svg><use href="#i-edit"/></svg></button>
         <button class="act del" data-a="del" aria-label="${esc(t('deleteA'))}"><svg><use href="#i-trash"/></svg></button>
-      </div>
+      </div></div>
     </div></li>`;
 }
 function render(){
@@ -1166,7 +1191,7 @@ function render(){
     return `<h3 class="day-h${cls}"><span>${esc(head)}</span><small>${list.filter(x=>x.done).length}/${list.length}</small></h3><ul class="list">${list.map(taskHTML).join('')}</ul>`;
   }).join('');
   const none=!tasks.length;
-  $('welcome').hidden=!none;$('secH').hidden=none;
+  $('welcome').hidden=!none;$('secH').hidden=none;$('tapHint').hidden=!v.length;$('tapHint').textContent=t('tapHint');
   $('empty').hidden=none||v.length>0;
   if(none){
     $('wQuote').innerHTML=`<small>${esc(t('qLbl'))}</small>${esc(quoteOfDay())}`;
@@ -1196,7 +1221,8 @@ function updateSummary(){
 
 /* ================= list actions ================= */
 $('list').addEventListener('click',e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;
+  const b=e.target.closest('[data-a]');
+  if(!b){const li=e.target.closest('.task');if(li&&e.target.closest('.tb')){const was=li.classList.contains('open');document.querySelectorAll('#list .task.open').forEach(x=>x.classList.remove('open'));li.classList.toggle('open',!was)}return}
   const li=b.closest('.task'),x=tasks.find(y=>y.id===li.dataset.id);if(!x)return;
   switch(b.dataset.a){
     case 'toggle':
@@ -1735,7 +1761,7 @@ function setVMode(m,quiet){
     startRec();
   });
   $('wz').hidden=m!=='guide';$('vTop').hidden=m==='guide'&&!USE_SR;
-  if(m==='guide')$('wzHint').after($('vTextGrp'));else $('vDailyGrp').after($('vTextGrp'));
+  if(m==='guide')$('wzMicSlot').append($('vTextGrp'));else $('vDailyGrp').after($('vTextGrp'));
   document.querySelectorAll('#voiceSheet .v-free').forEach(el=>{el.hidden=m==='guide'});
   $('vText').placeholder=m==='guide'?t('wzPh'):t('vPh');
   if(!quiet&&m==='free')wzStop();
@@ -1775,10 +1801,12 @@ function wzAsk(retry){
   if(!wz)return;
   const k=WZ[wz.i],q=t('wzQ')[k];
   $('wzStep').textContent=t('wzStep')(wz.i+1,WZ.length);
+  $('wzSteps').innerHTML=WZ.map((x,j)=>`<i class="${j<wz.i||wz.filled[x]?'on':j===wz.i?'cur':''}"></i>`).join('');
+  $('wzSpeak').setAttribute('aria-label',t('wzSpk'));
   $('wzQ').textContent=q;$('wzHint').textContent=t('wzH')[k];
-  $('wzSpeak').textContent=store.get(K.vSpeak,true)?t('wzSpkOn'):t('wzSpkOff');
-  $('wzHeard').textContent='';$('wzHeard').dataset.ph=retry?t('wzRetry'):t('wzListen');$('wzHeard').classList.toggle('bad',!!retry);
-  $('wzBar').style.width='0';$('wzPause').textContent=(USE_SR?'':t('wzKb')+' ')+t('wzPause');
+  $('wzSpeak').textContent=store.get(K.vSpeak,true)?'🔊':'🔇';
+  $('wzHeard').textContent='';wz.retry=!!retry;wzPh();$('wzHeard').classList.toggle('bad',!!retry);
+  $('wzBar').style.width='0';$('wzPause').textContent=t('wzPause');
   $('wzBack').textContent=t('wzBack');$('wzBack').disabled=wz.i===0;$('wzNext').textContent=t('wzNext');
   const tq=t('quick'),pr=t('pris');
   const chips={day:[['d0',tq[0]],['d1',tq[1]],['d2',tq[2]],['w1',tq[5]],['daily',t('repDaily')]],
@@ -1879,9 +1907,11 @@ $('wzChips').addEventListener('click',e=>{
   else if(k==='ok'){wzFinish(v==='yes');return}
   wz.filled[k]=true;wzAdvance();
 });
+function wzPh(){if(!wz)return;const f=document.activeElement===$('vText');$('wzHeard').dataset.ph=wz.retry?t('wzRetry'):USE_SR||f?t('wzListen'):t('wzTap')}
+$('vText').addEventListener('focus',wzPh);$('vText').addEventListener('blur',()=>setTimeout(wzPh,50));
 $('wzNext').addEventListener('click',wzNow);
 $('wzBack').addEventListener('click',()=>{if(!wz||!wz.i)return;wz.offset=$('vText').value.length;wz.i--;wz.filled[WZ[wz.i]]=false;wzAsk(false)});
-$('wzSpeak').addEventListener('click',()=>{const on=!store.get(K.vSpeak,true);store.set(K.vSpeak,on);if(!on)try{speechSynthesis.cancel()}catch(e){}if(wz){wz.speaking=false;$('wzSpeak').textContent=on?t('wzSpkOn'):t('wzSpkOff')}});
+$('wzSpeak').addEventListener('click',()=>{const on=!store.get(K.vSpeak,true);store.set(K.vSpeak,on);if(!on)try{speechSynthesis.cancel()}catch(e){}if(wz){wz.speaking=false;$('wzSpeak').textContent=on?'🔊':'🔇'}});
 $('micBtn').addEventListener('click',()=>openVoice(false));
 $('vMic').addEventListener('click',()=>{if(rec){const r=rec;try{r.stop()}catch(e){stopRec()}}else startRec()});
 $('vText').addEventListener('input',()=>{if(vMode==='guide')return;clearTimeout(vTimer);vTimer=setTimeout(vAnalyze,250)});
