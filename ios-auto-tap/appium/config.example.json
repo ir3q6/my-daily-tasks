@@ -1,0 +1,39 @@
+{
+  "_comment": "Copy to config.json and edit. Coordinates are in POINTS (iPhone 15/16: 390x844). nx/ny = fraction of screen width/height.",
+
+  "appium_url": "http://127.0.0.1:4723",
+  "udid": "00008110-XXXXXXXXXXXXXXXX",
+  "bundle_id": "com.example.myapp",
+  "xcode_org_id": "ABCDE12345",
+
+  "count": 30,
+  "max_duration_s": 300,
+  "start_delay_s": 3,
+
+  "interval_ms": 650,
+  "interval_jitter": 0.2,
+  "min_interval_ms": 150,
+  "press_ms": 90,
+  "press_jitter_ms": 22,
+
+  "tempo_drift": 0.03,
+  "tempo_range": [0.85, 1.2],
+  "pause_chance": 0.05,
+  "pause_ms": [800, 2000],
+  "rhythm_shift_every": [20, 50],
+  "rhythm_shift_range": [0.9, 1.15],
+
+  "spread_pt": 4.0,
+  "max_radius_pt": 9.0,
+  "drift_step_pt": 0.6,
+  "drift_max_pt": 5.0,
+
+  "sequence": [
+    { "type": "tap",        "target": { "x": 195, "y": 600 } },
+    { "type": "tap",        "target": { "accessibility_id": "Next" } },
+    { "type": "wait",       "ms_range": [300, 600] },
+    { "type": "double_tap", "target": { "nx": 0.5, "ny": 0.4 } },
+    { "type": "long_press", "target": { "nx": 0.25, "ny": 0.8 }, "ms": 700 },
+    { "type": "swipe",      "from": { "nx": 0.5, "ny": 0.75 }, "to": { "nx": 0.5, "ny": 0.35 }, "ms": 320 }
+  ]
+}

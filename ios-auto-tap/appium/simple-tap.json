@@ -1,0 +1,9 @@
+{
+  "_comment": "Minimal: one spot, tapped ~every 0.5 s with jitter, until stopped (5-minute cap).",
+  "udid": "00008110-XXXXXXXXXXXXXXXX",
+  "bundle_id": "com.example.myapp",
+  "xcode_org_id": "ABCDE12345",
+  "count": 0,
+  "interval_ms": 500,
+  "sequence": [ { "type": "tap", "target": { "x": 195, "y": 500 } } ]
+}
