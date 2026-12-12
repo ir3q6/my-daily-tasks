@@ -238,3 +238,4 @@ dialog h2 { margin: 0 0 10px; font-size: 20px; }
 #toast { position: fixed; left: 50%; bottom: calc(var(--tabbar) + var(--pubbar) + var(--safe-b) + 14px); transform: translateX(-50%) translateY(20px); opacity: 0; transition: .25s; z-index: 50;
   background: rgba(20,20,28,.92); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 92vw; pointer-events: none; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.ask-msg { font-size: 16px; margin: 4px 0 12px; }

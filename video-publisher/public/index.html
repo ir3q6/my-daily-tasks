@@ -218,6 +218,17 @@
   </form>
 </dialog>
 
+<dialog id="askDlg" class="sheet">
+  <form method="dialog">
+    <p id="askMsg" class="ask-msg"></p>
+    <input id="askInput" type="text" maxlength="60" hidden>
+    <div class="btn-row end">
+      <button class="btn" id="askCancel">Cancel</button>
+      <button class="btn primary" id="askOk">OK</button>
+    </div>
+  </form>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -27,9 +27,36 @@ function toast(msg, ms = 2600) {
 
 // ---------------- prefs & state ----------------
 const PREFS_KEY = 'vp.prefs';
-const prefs = { chimes: true, autoAudio: !/iPhone|iPad|Android/i.test(navigator.userAgent), silenceDb: -48, minSilence: 3, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
-const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-const customPresets = () => JSON.parse(localStorage.getItem('vp.presets') || '[]');
+// Storage can be missing in private/sandboxed browsers: never let it break the app.
+const memStore = {};
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return memStore[k] ?? null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
+};
+const readJson = (k, d) => { try { return JSON.parse(ls.get(k)) ?? d; } catch { return d; } };
+const prefs = { chimes: true, autoAudio: !/iPhone|iPad|Android/i.test(navigator.userAgent), silenceDb: -48, minSilence: 3, ...readJson(PREFS_KEY, {}) };
+const savePrefs = () => ls.set(PREFS_KEY, JSON.stringify(prefs));
+const customPresets = () => readJson('vp.presets', []);
+
+// In-page confirm/prompt (native dialogs are ugly on iOS and blocked in sandboxed viewers).
+function ask(message, { input = null, okText = 'OK', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const dlg = $('#askDlg');
+    $('#askMsg').textContent = message;
+    const inp = $('#askInput');
+    inp.hidden = input === null;
+    inp.value = input || '';
+    const ok = $('#askOk');
+    ok.textContent = okText;
+    ok.className = 'btn ' + (danger ? 'danger' : 'primary');
+    const done = (v) => { dlg.onclose = null; if (dlg.open) dlg.close(); resolve(v); };
+    ok.onclick = (e) => { e.preventDefault(); done(input === null ? true : inp.value.trim() || null); };
+    $('#askCancel').onclick = (e) => { e.preventDefault(); done(input === null ? false : null); };
+    dlg.onclose = () => resolve(input === null ? false : null);
+    dlg.showModal();
+    if (input !== null) inp.focus();
+  });
+}
 
 const CHECKS = [
   { id: 'audio', label: 'Audio verified', hint: 'Track present, audible, not muted' },
@@ -52,7 +79,9 @@ const S = {
 
 // ---------------- boot / auth ----------------
 async function boot() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  try {
+    if (!window.VP_DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  } catch {}
   const s = await api('/api/session').catch(() => ({ authenticated: false }));
   if (s.authenticated) {
     setCsrf(s.csrf);
@@ -165,13 +194,13 @@ function applyPreset(p) {
   onConfigChanged();
   toast(`Preset: ${p.name}`);
 }
-$('#savePresetBtn').addEventListener('click', () => {
-  const name = prompt('Preset name', `${ORIENTATIONS[S.orientation].label}: ${[...S.platforms].map((p) => PLATFORMS[p].short).join('+')}`);
+$('#savePresetBtn').addEventListener('click', async () => {
+  const name = await ask('Preset name', { okText: 'Save', input: `${ORIENTATIONS[S.orientation].label}: ${[...S.platforms].map((p) => PLATFORMS[p].short).join('+')}` });
   if (!name) return;
   const list = customPresets();
   const p = { id: 'c_' + Date.now(), name: name.slice(0, 40), icon: '⭐', orientation: S.orientation, platforms: [...S.platforms], podcastMode: S.podcastMode, overlay: S.overlay };
   list.push(p);
-  localStorage.setItem('vp.presets', JSON.stringify(list));
+  ls.set('vp.presets', JSON.stringify(list));
   S.preset = p.id;
   renderPresets();
   toast('Preset saved');
@@ -881,7 +910,7 @@ function resetComposer() {
   renderPlatforms();
   updatePublishBar();
 }
-$('#resetBtn').addEventListener('click', () => confirm('Clear the current video, caption and checklist?') && resetComposer());
+$('#resetBtn').addEventListener('click', async () => (await ask('Clear the current video, caption and checklist?', { okText: 'Clear', danger: true })) && resetComposer());
 
 // ---------------- activity ----------------
 let pollTimer = null;
@@ -1006,7 +1035,7 @@ function jobCard(j) {
 async function retry(jobId, platforms) {
   unlockAudio();
   const names = (platforms || Object.keys(S.jobs.find((j) => j.id === jobId).platforms).filter((p) => S.jobs.find((j) => j.id === jobId).platforms[p].status === 'failed')).map((p) => PLATFORMS[p].name);
-  if (!confirm(`Retry ${names.join(', ')}?\nSuccessful platforms will NOT be re-posted.\n\nIf the failure was a timeout/restart, check the platform first — the post may already exist.`)) return;
+  if (!(await ask(`Retry ${names.join(', ')}? Successful platforms will NOT be re-posted. If the failure was a timeout or restart, check the platform first — the post may already exist.`, { okText: 'Retry' }))) return;
   try {
     await api(`/api/jobs/${jobId}/retry`, { method: 'POST', body: { platforms } });
     toast('Retry started');
@@ -1017,7 +1046,7 @@ async function retry(jobId, platforms) {
   }
 }
 async function cancelJob(jobId) {
-  if (!confirm('Cancel the scheduled platforms of this job?')) return;
+  if (!(await ask('Cancel the scheduled platforms of this job?', { okText: 'Cancel job', danger: true }))) return;
   try {
     await api(`/api/jobs/${jobId}/cancel`, { method: 'POST', body: {} });
     pollJobs();
@@ -1100,7 +1129,7 @@ async function renderDrafts() {
   );
   $$('[data-del]').forEach((b) =>
     b.addEventListener('click', async () => {
-      if (!confirm('Delete this draft?')) return;
+      if (!(await ask('Delete this draft?', { okText: 'Delete', danger: true }))) return;
       await deleteDraft(b.dataset.del);
       renderDrafts();
     })
@@ -1128,7 +1157,7 @@ function renderSettings() {
     : '<p class="muted small-text">Save a setup on the Publish tab with “⭐ Save as preset”.</p>';
   $$('[data-delp]').forEach((b) =>
     b.addEventListener('click', () => {
-      localStorage.setItem('vp.presets', JSON.stringify(customPresets().filter((p) => p.id !== b.dataset.delp)));
+      ls.set('vp.presets', JSON.stringify(customPresets().filter((p) => p.id !== b.dataset.delp)));
       renderSettings();
       renderPresets();
     })
@@ -1174,7 +1203,7 @@ $('#logoutBtn').addEventListener('click', async () => {
   location.reload();
 });
 $('#logoutAllBtn').addEventListener('click', async () => {
-  if (!confirm('Sign out on every device?')) return;
+  if (!(await ask('Sign out on every device?', { okText: 'Sign out all', danger: true }))) return;
   await api('/api/logout-all', { method: 'POST', body: {} }).catch(() => {});
   location.reload();
 });
