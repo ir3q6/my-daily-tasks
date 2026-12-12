@@ -196,6 +196,7 @@ main{flex:1;padding:6px 16px 130px}
 .mic-fab{pointer-events:auto;width:56px;height:56px;border-radius:50%;background:var(--card);color:var(--blue);display:grid;place-items:center;box-shadow:var(--shadow);transition:transform .2s var(--ease)}
 .mic-fab:active{transform:scale(.92)}
 .mic-fab svg{width:26px;height:26px}
+.v-top[hidden],.wz[hidden],.v-free[hidden]{display:none}
 .v-top{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 0 18px}
 .v-mic{width:84px;height:84px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;position:relative;transition:background .2s}
 .v-mic svg{width:38px;height:38px}
@@ -214,6 +215,23 @@ main{flex:1;padding:6px 16px 130px}
 .sec-btn{flex:1;min-height:46px;border-radius:14px;background:var(--fill);color:var(--blue);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:6px}
 .sec-btn svg{width:18px;height:18px}
 .wide-btn:disabled{opacity:.4}
+#vModeSeg{margin-bottom:14px}
+.wz{margin-bottom:14px}
+.wz-top{display:flex;justify-content:space-between;align-items:center;margin:0 4px 6px;font-size:13px;color:var(--ink2)}
+.wz-top .txt-btn{font-size:14px}
+.wz-q{font-size:26px;font-weight:700;margin:0 4px 4px}
+.wz-h{margin:0 4px 10px;color:var(--ink2);font-size:14px}
+.wz-heard{min-height:46px;border-radius:14px;background:var(--card);padding:12px 14px;font-size:18px;font-weight:600;margin-bottom:6px}
+.wz-heard:empty::before{content:attr(data-ph);color:var(--ink3);font-weight:500}
+.wz-heard.bad{box-shadow:inset 0 0 0 2px var(--red)}
+.wz-bar{height:4px;border-radius:4px;background:var(--fill);overflow:hidden;margin:0 2px 4px}
+.wz-bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:4px}
+.wz-pause{margin:0 4px 10px;font-size:12px;color:var(--ink2)}
+.wz-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.wz-chips button{min-height:38px;padding:0 14px;border-radius:9999px;background:var(--fill);font-weight:600;font-size:15px}
+.wz-chips button.main{background:var(--blue);color:#fff}
+.v-row.cur{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.v-row .dash{color:var(--ink3)}
 .wdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 12px 12px}
 .wd{min-height:38px;border-radius:10px;background:var(--fill);font-size:12px;font-weight:600;padding:0 2px}
 .wd[aria-pressed=true]{background:var(--blue);color:#fff}
@@ -634,15 +652,27 @@ a.cp{text-decoration:none}
     <span></span>
   </div>
   <div class="sh-body">
-    <div class="v-top"><button type="button" class="v-mic" id="vMic"><svg><use href="#i-mic"/></svg></button><p id="vState" aria-live="polite"></p></div>
-    <div class="grp"><div class="row ico">
+    <div class="seg" id="vModeSeg"></div>
+    <div class="v-top" id="vTop"><button type="button" class="v-mic" id="vMic"><svg><use href="#i-mic"/></svg></button><p id="vState" aria-live="polite"></p></div>
+    <div class="wz" id="wz" hidden>
+      <div class="wz-top"><span id="wzStep"></span><button type="button" class="txt-btn" id="wzSpeak"></button></div>
+      <h3 class="wz-q" id="wzQ" aria-live="assertive"></h3>
+      <p class="wz-h" id="wzHint"></p>
+      <div class="wz-heard" id="wzHeard" dir="auto"></div>
+      <div class="wz-bar"><i id="wzBar"></i></div>
+      <p class="wz-pause" id="wzPause"></p>
+      <div class="wz-chips" id="wzChips"></div>
+      <div class="grp v-card" id="wzSum"></div>
+      <div class="v-btns"><button type="button" class="sec-btn" id="wzBack"></button><button type="button" class="sec-btn" id="wzNext"></button></div>
+    </div>
+    <div class="grp v-free" id="vDailyGrp"><div class="row ico">
       <span class="ibox" style="background:var(--green)"><svg><use href="#i-repeat"/></svg></span>
       <label for="vDaily" id="lVDaily"></label>
       <span class="switch"><input type="checkbox" id="vDaily" role="switch"><span></span></span>
     </div></div>
-    <div class="grp"><div class="row"><textarea class="in" dir="auto" id="vText" rows="2" maxlength="300"></textarea></div></div>
-    <p class="hint" id="vHint"></p>
-    <div id="vPreview"></div>
+    <div class="grp" id="vTextGrp"><div class="row"><textarea class="in" dir="auto" id="vText" rows="2" maxlength="300"></textarea></div></div>
+    <p class="hint v-free" id="vHint"></p>
+    <div class="v-free" id="vPreview"></div>
   </div>
 </section>
 
@@ -770,6 +800,11 @@ msgP:p=>`أنجزت ${p}% من مهام اليوم — استمر!`,msgF:'أحس
     lRep:'التكرار',rep:{none:'لا يتكرر',daily:'كل يوم',work:'أيام الدوام',custom:'مخصص'},repDaily:'كل يوم',repWork:'أيام الدوام',
     mRoutine:'روتين يومي بالصوت',vRoutine:'روتين — كرّرها كل يوم',vRep:'التكرار',vQn:n=>`هل هذه المهام (${n}) ما تريده؟`,vSaveAll:n=>`نعم، احفظ الكل (${n})`,
     vRoutineEx:'قل روتينك كامل وافصل بين المهام بكلمة «بعدين» أو بفاصلة، مثلًا: «6 الصبح رياضة، 8 الدوام، الساعة 2 الظهر غدا، 10 بالليل نوم». وتقدر تقول «كل يوم» أو «كل أحد وثلاثاء» أو «أيام الدوام».',
+    vModes:{guide:'سؤال وجواب',free:'جملة واحدة'},wzPh:'هنا يظهر كلامك',
+    wzQ:{day:'أي يوم؟',time:'ما الوقت؟',pri:'ما الأولوية؟',name:'ما اسم المهمة؟',ok:'هل أحفظها؟'},
+    wzH:{day:'مثلًا: اليوم، باجر، الخميس، بعد أسبوع، كل يوم',time:'مثلًا: 5 العصر، 7 ونص الصبح — أو قل «بدون»',pri:'عادي، متوسط، أو عاجل',name:'مثلًا: موعد الطبيب',ok:'قل «نعم» للحفظ، أو «لا» للتعديل'},
+    wzStep:(i,n)=>`السؤال ${i} من ${n}`,wzRetry:'لم أفهم، أعد من فضلك',wzListen:'تكلّم الآن…',wzPause:'عندما تسكت 3 ثوانٍ أنتقل للسؤال التالي',
+    wzKb:'اضغط 🎤 في لوحة المفاتيح وتكلّم.',wzBack:'رجوع',wzNext:'التالي',wzSpkOn:'🔊 قراءة الأسئلة',wzSpkOff:'🔇 قراءة الأسئلة',wzIn1h:'بعد ساعة',
     voiceL:'إضافة بالصوت',vTitle:'إضافة بالصوت',vPh:'مثال: ذكرني باجر الساعة 5 العصر أروح للطبيب',
     vEx:'قل مثلًا: «بعد نص ساعة طفّي الفرن» · «اجتماع يوم الخميس الساعة 10 ونص الصبح وذكرني قبلها بربع ساعة» · «باجر 7 الصبح رياضة». تقدر تكتب أو تعدّل النص هنا أيضًا.',
     vSt:{idle:'اضغط الميكروفون وتكلّم',listen:'أستمع… تكلّم الآن',done:'راجع التفاصيل بالأسفل',nospeech:'لم أسمع شيئًا — اضغط الميكروفون وحاول مرة أخرى',denied:'الميكروفون غير مسموح — اسمح به من الإعدادات، أو اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',err:'تعذّر التعرّف على الصوت — اضغط على المربع واستخدم ميكروفون لوحة المفاتيح',kb:'اضغط زر الميكروفون 🎤 في لوحة المفاتيح وتكلّم، ثم اضغط «تم». إذا لم يظهر: الإعدادات ← عام ← لوحة المفاتيح ← فعّل «الإملاء».'},
@@ -875,6 +910,11 @@ msgP:p=>`${p}% of today done — keep going!`,msgF:'Well done! Every task for to
     lRep:'Repeat',rep:{none:'Never',daily:'Daily',work:'Weekdays',custom:'Custom'},repDaily:'Every day',repWork:'Weekdays',
     mRoutine:'Daily routine by voice',vRoutine:'Routine — repeat every day',vRep:'Repeat',vQn:n=>`Are these ${n} tasks what you want?`,vSaveAll:n=>`Yes, save all (${n})`,
     vRoutineEx:'Say your whole routine, separating tasks with “then” or a comma, e.g. “6 am gym, 8 am work, 2 pm lunch, 10 pm sleep”. You can also say “every day”, “every Monday and Wednesday” or “weekdays”.',
+    vModes:{guide:'Step by step',free:'One sentence'},wzPh:'What you say appears here',
+    wzQ:{day:'Which day?',time:'What time?',pri:'What priority?',name:'What’s the task called?',ok:'Shall I save it?'},
+    wzH:{day:'e.g. today, tomorrow, Thursday, in a week, every day',time:'e.g. 5 pm, 7:30 am — or say “none”',pri:'Low, medium or high',name:'e.g. Doctor appointment',ok:'Say “yes” to save or “no” to edit'},
+    wzStep:(i,n)=>`Question ${i} of ${n}`,wzRetry:'I didn’t get that — please say it again',wzListen:'Speak now…',wzPause:'After 3 seconds of silence I move to the next question',
+    wzKb:'Tap 🎤 on the keyboard and speak.',wzBack:'Back',wzNext:'Next',wzSpkOn:'🔊 Read questions',wzSpkOff:'🔇 Read questions',wzIn1h:'In 1 hour',
     voiceL:'Add by voice',vTitle:'Add by Voice',vPh:'e.g. Remind me tomorrow at 5 pm to call the doctor',
     vEx:'Try: “In 30 minutes turn off the oven” · “Meeting on Thursday at 10:30 am, remind me 15 minutes before” · “Tomorrow 7 am gym”. You can also type or fix the text here.',
     vSt:{idle:'Tap the mic and speak',listen:'Listening… speak now',done:'Check the details below',nospeech:'I didn’t hear anything — tap the mic and try again',denied:'Microphone not allowed — allow it in Settings, or tap the box and use the keyboard mic',err:'Couldn’t recognise speech — tap the box and use the keyboard mic',kb:'Tap the 🎤 mic on the keyboard and speak, then tap Done. If you don’t see it: Settings → General → Keyboard → turn on Dictation.'},
@@ -911,7 +951,7 @@ const SC_PROMPT='Keep this shortcut named Muhammi Alarms. Make it receive text a
 const SC_EXPECT='Split [Shortcut Input] by [New Lines]\nRepeat with each item in [Split Text]\n    Get dates from [Repeat Item]\n    Create alarm for [Dates] called [Repeat Item]\nEnd Repeat';
 
 /* ================= helpers & storage ================= */
-const K={tasks:'mdt.tasks.v1',bak:'mdt.tasks.bak',theme:'mdt.theme',lang:'mdt.lang',filter:'mdt.filter',sound:'mdt.sound',fired:'mdt.fired',scReady:'mdt.scReady',onb:'mdt.onboarded'};
+const K={vMode:'mdt.vMode',vSpeak:'mdt.vSpeak',tasks:'mdt.tasks.v1',bak:'mdt.tasks.bak',theme:'mdt.theme',lang:'mdt.lang',filter:'mdt.filter',sound:'mdt.sound',fired:'mdt.fired',scReady:'mdt.scReady',onb:'mdt.onboarded'};
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -1194,7 +1234,7 @@ function hideSheet(el){
   if(!openSheets.length&&!menuOpen)$('scrim').classList.remove('open');
   if(el===$('taskSheet'))sheet.open=false;
   if(el===$('guideSheet'))pendingClock=null;
-  if(el===$('voiceSheet'))stopRec();
+  if(el===$('voiceSheet')){stopRec();wzStop()}
   if(el._ret&&el._ret.focus)el._ret.focus();
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>hideSheet(b.closest('.sheet'))));
@@ -1604,7 +1644,7 @@ function vDate(d,mo,y){
 }
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,vState='idle',vArLang='ar-IQ',vTimer=0;
+let rec=null,vState='idle',vArLang='ar-IQ',vTimer=0,vMode='guide';
 function vSet(st){
   vState=st;$('vState').textContent=t('vSt')[st];
   $('vMic').classList.toggle('on',st==='listen');
@@ -1616,18 +1656,20 @@ let recWatch=0;
 function startRec(){
   if(!USE_SR){vSet('kb');$('vText').focus();return}
   let r;try{r=new SR()}catch(e){vSet('kb');$('vText').focus();return}
-  rec=r;let finalTxt='';
+  rec=r;let finalTxt='';const base=vMode==='guide'?$('vText').value:'';
   clearTimeout(recWatch);
   recWatch=setTimeout(()=>{if(r===rec&&!r._started){rec=null;try{r.abort()}catch(e){}vSet('err')}},5000);
   r.onstart=()=>{r._started=true};
-  r.lang=lang==='ar'?vArLang:'en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.lang=lang==='ar'?vArLang:'en-US';r.interimResults=true;r.continuous=vMode==='guide';r.maxAlternatives=1;
   r.onresult=e=>{if(r!==rec)return;let interim='';
     for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)finalTxt+=x[0].transcript;else interim+=x[0].transcript}
-    $('vText').value=(finalTxt+' '+interim).replace(/\s+/g,' ').trim();vAnalyze()};
+    $('vText').value=(base+' '+finalTxt+' '+interim).replace(/\s+/g,' ').trim();if(vMode!=='guide')vAnalyze()};
   r.onerror=e=>{if(r!==rec)return;
     if(e.error==='language-not-supported'&&lang==='ar'&&vArLang!=='ar-SA'){vArLang='ar-SA';rec=null;startRec();return}
     rec=null;vSet(e.error==='not-allowed'||e.error==='service-not-allowed'?'denied':e.error==='no-speech'?'nospeech':e.error==='aborted'?'idle':'err')};
-  r.onend=()=>{if(r!==rec)return;rec=null;if(vState==='listen')vSet($('vText').value.trim()?'done':'nospeech')};
+  r.onend=()=>{if(r!==rec)return;rec=null;
+    if(vMode==='guide'&&wz&&!wz.done&&openSheets.includes($('voiceSheet'))&&wz.restarts++<40){setTimeout(()=>{if(!rec&&wz&&!wz.done)startRec()},250);return}
+    if(vState==='listen')vSet($('vText').value.trim()?'done':'nospeech')};
   try{r.start();vSet('listen')}catch(e){rec=null;vSet('err')}
 }
 function stopRec(){clearTimeout(recWatch);const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}if(vState==='listen')vSet($('vText').value.trim()?'done':'idle')}
@@ -1679,24 +1721,176 @@ function openVoice(routine){
   $('vText').value='';vDrafts=[];vRender();vSet('idle');
   $('vDaily').checked=routine;
   $('vTitle').textContent=t(routine?'mRoutine':'vTitle');$('vHint').textContent=t(routine?'vRoutineEx':'vEx');
+  setVMode(routine?'free':store.get(K.vMode,'guide')==='free'?'free':'guide',true);
   showSheet($('voiceSheet'));
+  if(vMode==='guide')wzStart();
   startRec();
 }
+function setVMode(m,quiet){
+  vMode=m;
+  seg($('vModeSeg'),['guide','free'].map(v=>({v,html:esc(t('vModes')[v])})),m,v=>{
+    if(v===vMode)return;store.set(K.vMode,v);stopRec();setVMode(v);
+    $('vText').value='';vDrafts=[];vRender();
+    if(v==='guide')wzStart();else wzStop();
+    startRec();
+  });
+  $('wz').hidden=m!=='guide';$('vTop').hidden=m==='guide'&&!USE_SR;
+  if(m==='guide')$('wzHint').after($('vTextGrp'));else $('vDailyGrp').after($('vTextGrp'));
+  document.querySelectorAll('#voiceSheet .v-free').forEach(el=>{el.hidden=m==='guide'});
+  $('vText').placeholder=m==='guide'?t('wzPh'):t('vPh');
+  if(!quiet&&m==='free')wzStop();
+}
+function vSave(list){
+  const xs=list.filter(d=>d.title).map(d=>sanitize({...d,notes:'',id:uid(),created:Date.now(),armed:Date.now(),done:false}));
+  if(!xs.length)return;
+  tasks.push(...xs);save();hideSheet($('voiceSheet'));render();
+  toast(xs.length>1?t('addedN')(xs.length):t('added'));
+  autoClock(xs.filter(x=>x.alarm));
+}
+
+/* ----- guided voice: one question at a time, next question after 3 s of silence ----- */
+const WZ=['day','time','pri','name','ok'],WZ_PAUSE=3000;
+let wz=null;
+function wzStart(){
+  wzStop();
+  wz={i:0,offset:$('vText').value.length,lastVal:$('vText').value,lastChange:Date.now(),speaking:false,restarts:0,done:false,
+    filled:{},a:{date:todayYmd(),days:[],time:'',alarm:false,pre:0,pri:'low',title:'',cat:'personal'},bad:false};
+  wz.timer=setInterval(wzPoll,200);
+  wzAsk(false);
+}
+function wzStop(){if(!wz)return;clearInterval(wz.timer);clearTimeout(wz.spkT);wz.done=true;wz=null;try{speechSynthesis.cancel()}catch(e){}}
+function wzSpeak(text){
+  if(!wz||!store.get(K.vSpeak,true)||!window.speechSynthesis)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang=lang==='ar'?'ar-SA':'en-US';u.rate=1;
+    const vo=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(lang));if(vo)u.voice=vo;
+    const done=()=>{if(!wz)return;wz.speaking=false;clearTimeout(wz.spkT);wz.offset=$('vText').value.length;wz.lastVal=$('vText').value};
+    u.onend=done;u.onerror=done;
+    wz.speaking=true;clearTimeout(wz.spkT);wz.spkT=setTimeout(done,1200+text.length*110);
+    speechSynthesis.speak(u);
+  }catch(e){if(wz)wz.speaking=false}
+}
+function wzAsk(retry){
+  if(!wz)return;
+  const k=WZ[wz.i],q=t('wzQ')[k];
+  $('wzStep').textContent=t('wzStep')(wz.i+1,WZ.length);
+  $('wzQ').textContent=q;$('wzHint').textContent=t('wzH')[k];
+  $('wzSpeak').textContent=store.get(K.vSpeak,true)?t('wzSpkOn'):t('wzSpkOff');
+  $('wzHeard').textContent='';$('wzHeard').dataset.ph=retry?t('wzRetry'):t('wzListen');$('wzHeard').classList.toggle('bad',!!retry);
+  $('wzBar').style.width='0';$('wzPause').textContent=(USE_SR?'':t('wzKb')+' ')+t('wzPause');
+  $('wzBack').textContent=t('wzBack');$('wzBack').disabled=wz.i===0;$('wzNext').textContent=t('wzNext');
+  const tq=t('quick'),pr=t('pris');
+  const chips={day:[['d0',tq[0]],['d1',tq[1]],['d2',tq[2]],['w1',tq[5]],['daily',t('repDaily')]],
+    time:[['none',t('vNoAlarm')],['r60',t('wzIn1h')],['08:00',fmtTime('08:00')],['12:00',fmtTime('12:00')],['17:00',fmtTime('17:00')],['21:00',fmtTime('21:00')]],
+    pri:[['low',pr.low],['med',pr.med],['high',pr.high]],name:[],ok:[['yes',t('vYes'),1],['edit',t('vEdit')]]}[k];
+  $('wzChips').innerHTML=chips.map(([v,l,main])=>`<button type="button" data-w="${v}"${main?' class="main"':''}>${esc(l)}</button>`).join('');
+  wzSum();
+  wzSpeak(retry?t('wzRetry')+'. '+q:q);
+}
+function wzSum(){
+  const a=wz.a,f=wz.filled,cur=WZ[wz.i],dash='<span class="dash">—</span>';
+  const row=(k,lbl,val)=>`<div class="v-row${cur===k?' cur':''}"><span>${esc(lbl)}</span><b dir="auto">${f[k]?esc(val):dash}</b></div>`;
+  $('wzSum').innerHTML=row('day',t('vDay'),vWhen(a)+(a.days.length?' · '+repLabel(a.days):''))
+    +row('time',t('vTime'),a.alarm?fmtTime(a.time)+(a.pre?' · '+t('preLong')[a.pre]:''):t('vNoAlarm'))
+    +row('pri',t('pri'),t('pris')[a.pri])+row('name',t('vTask'),a.title);
+}
+function wzPoll(){
+  if(!wz)return;
+  const v=$('vText').value;
+  if(v!==wz.lastVal){wz.lastVal=v;wz.lastChange=Date.now()}
+  if(wz.offset>v.length)wz.offset=v.length;
+  if(wz.speaking){wz.offset=v.length;$('wzBar').style.width='0';return}
+  const part=v.slice(wz.offset).trim();
+  $('wzHeard').textContent=part;
+  if(!part){$('wzBar').style.width='0';return}
+  const el=Date.now()-wz.lastChange;
+  $('wzBar').style.width=Math.min(100,el/WZ_PAUSE*100)+'%';
+  if(el>=WZ_PAUSE){wz.offset=v.length;wzAnswer(part)}
+}
+function wzNow(){
+  if(!wz)return;
+  const v=$('vText').value,part=v.slice(wz.offset).trim();wz.offset=v.length;
+  if(part)wzAnswer(part);else wzDefault();
+}
+function wzAdvance(){
+  if(!wz)return;
+  let i=wz.i+1;while(i<WZ.length-1&&wz.filled[WZ[i]])i++;
+  wz.i=Math.min(i,WZ.length-1);wzAsk(false);
+}
+function wzDefault(){
+  const k=WZ[wz.i];
+  if(k==='name'){wzAsk(true);return}
+  if(k==='ok'){wzFinish(true);return}
+  wz.filled[k]=true;wzAdvance();
+}
+function wzCtx(){const a=wz.a;return a.days.length?{days:a.days}:{date:a.date}}
+function wzAnswer(txt){
+  if(!wz)return;
+  const k=WZ[wz.i],a=wz.a,n=normV(txt).replace(/[.,!?؟،]/g,' ').trim();
+  if(k==='day'){
+    const r=parseVoice(txt,{});
+    if(!r.dateExp&&!r.days.length&&!r.time){wzAsk(true);return}
+    a.date=r.date;a.days=r.days;wz.filled.day=true;
+    if(r.time){a.time=r.time;a.alarm=true;a.pre=r.pre;wz.filled.time=true}
+    if(r.pri==='high'){a.pri='high';wz.filled.pri=true}
+  }else if(k==='time'){
+    if(/^(بدون|بلا|لا|ماكو|ما ابي|ما اريد|مو لازم|no|none|without|skip|no alarm)/.test(n)){a.alarm=false;a.time='';a.pre=0}
+    else{
+      const r=parseVoice(txt,wzCtx());
+      if(!r.time){wzAsk(true);return}
+      a.time=r.time;a.alarm=true;a.pre=r.pre;a.date=r.date;
+    }
+    wz.filled.time=true;
+  }else if(k==='pri'){
+    const p=/(مو|غير|مش|not)\s*(مهم|important)/.test(n)?'low':/عاجل|مهم|ضروري|مستعجل|عالي|urgent|high|important/.test(n)?'high':/متوسط|وسط|نص نص|medium|mid/.test(n)?'med':/عادي|بسيط|واطي|منخفض|normal|low|regular/.test(n)?'low':'';
+    if(!p){wzAsk(true);return}
+    a.pri=p;wz.filled.pri=true;
+  }else if(k==='name'){
+    const title=txt.replace(/^\s*(اسمها|اسم المهمه|اسم المهمة|المهمة|المهمه|its name is|it's called|called|name)\s*[:،,]?\s*/i,'').replace(/[.,!?؟،]+$/,'').trim().slice(0,120);
+    if(!title){wzAsk(true);return}
+    a.title=title;a.cat=parseVoice(title).cat;wz.filled.name=true;
+  }else{
+    if(/^(نعم|اي|ايه|ايوه|اكيد|احفظ|احفظها|تمام|زين|اوكي|صح|yes|yeah|yep|save|ok|okay|sure)/.test(n)){wzFinish(true);return}
+    if(/^(لا|كلا|مو|عدل|تعديل|no|nope|edit|change)/.test(n)){wzFinish(false);return}
+    wzAsk(true);return;
+  }
+  wzAdvance();
+}
+function wzFinish(saveIt){
+  if(!wz)return;
+  const a={...wz.a};
+  if(!a.title){wz.i=WZ.indexOf('name');wzAsk(true);return}
+  wzStop();
+  if(saveIt)vSave([a]);
+  else{hideSheet($('voiceSheet'));openSheet({...a,notes:''},a.alarm)}
+}
+$('wz').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('wzChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-w]');if(!b||!wz)return;
+  const v=b.dataset.w,k=WZ[wz.i],a=wz.a;wz.offset=$('vText').value.length;
+  if(k==='day'){
+    if(v==='daily'){a.days=[...ALLDAYS];a.date=nextOcc(todayYmd(),a.days)}else{a.days=[];a.date=addPeriod(todayYmd(),v)}
+  }else if(k==='time'){
+    if(v==='none'){a.alarm=false;a.time='';a.pre=0}
+    else if(v==='r60'){const d=new Date(Date.now()+3600e3);a.date=ymd(d);a.days=[];a.time=`${pad(d.getHours())}:${pad(d.getMinutes())}`;a.alarm=true}
+    else{a.time=v;a.alarm=true;if(a.days.length){a.date=nextOcc(todayYmd(),a.days);if(a.date===todayYmd()&&atLocal(a.date,v)<=new Date())a.date=nextOcc(addDays(todayYmd(),1),a.days)}}
+  }else if(k==='pri')a.pri=v;
+  else if(k==='ok'){wzFinish(v==='yes');return}
+  wz.filled[k]=true;wzAdvance();
+});
+$('wzNext').addEventListener('click',wzNow);
+$('wzBack').addEventListener('click',()=>{if(!wz||!wz.i)return;wz.offset=$('vText').value.length;wz.i--;wz.filled[WZ[wz.i]]=false;wzAsk(false)});
+$('wzSpeak').addEventListener('click',()=>{const on=!store.get(K.vSpeak,true);store.set(K.vSpeak,on);if(!on)try{speechSynthesis.cancel()}catch(e){}if(wz){wz.speaking=false;$('wzSpeak').textContent=on?t('wzSpkOn'):t('wzSpkOff')}});
 $('micBtn').addEventListener('click',()=>openVoice(false));
 $('vMic').addEventListener('click',()=>{if(rec){const r=rec;try{r.stop()}catch(e){stopRec()}}else startRec()});
-$('vText').addEventListener('input',()=>{clearTimeout(vTimer);vTimer=setTimeout(vAnalyze,250)});
-$('vText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();vAnalyze()}});
+$('vText').addEventListener('input',()=>{if(vMode==='guide')return;clearTimeout(vTimer);vTimer=setTimeout(vAnalyze,250)});
+$('vText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(vMode==='guide')wzNow();else vAnalyze()}});
 $('vDaily').addEventListener('change',vAnalyze);
 $('vPreview').addEventListener('click',e=>{
   const b=e.target.closest('[data-v]');if(!b)return;
   const v=b.dataset.v;
-  if(v==='yes'){
-    const xs=vDrafts.filter(d=>d.title).map(d=>sanitize({...d,notes:'',id:uid(),created:Date.now(),armed:Date.now(),done:false}));
-    if(!xs.length)return;
-    tasks.push(...xs);save();hideSheet($('voiceSheet'));render();
-    toast(xs.length>1?t('addedN')(xs.length):t('added'));
-    autoClock(xs.filter(x=>x.alarm));
-  }else if(v==='edit'&&vDrafts.length===1){
+  if(v==='yes')vSave(vDrafts);else if(v==='edit'&&vDrafts.length===1){
     const d=vDrafts[0];hideSheet($('voiceSheet'));openSheet({...d,notes:''},d.alarm);
   }else if(v==='rm'){
     vDrafts.splice(+b.dataset.i,1);vRender();
