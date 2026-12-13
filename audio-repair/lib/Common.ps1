@@ -14,9 +14,22 @@ function Write-Log {
     param([Parameter(Mandatory)][string]$Message, [string]$Level = 'INFO', $Ctx = $script:Ctx)
     $line = '{0:HH:mm:ss} [{1}] {2}' -f (Get-Date), $Level, $Message
     if ($Ctx -and $Ctx.LogFile) { Add-Content -LiteralPath $Ctx.LogFile -Value $line -Encoding UTF8 }
+    if (Test-GuiContext $Ctx) { [void]$Ctx.Sync.Log.Add([pscustomobject]@{ Time = (Get-Date).ToString('HH:mm:ss'); Level = $Level; Text = $Message }) }
     if ($Ctx -and $Ctx.Quiet) { return }
     $color = switch ($Level) { 'ERROR' { 'Red' } 'WARN' { 'Yellow' } 'OK' { 'Green' } 'STEP' { 'Magenta' } default { 'Gray' } }
     Write-Host $line -ForegroundColor $color
+}
+
+function Test-GuiContext {
+    # True when the engine is driven by the graphical interface (AudioRepairGui.ps1).
+    param($Ctx)
+    [bool]($Ctx -and $Ctx.PSObject.Properties['Sync'] -and $Ctx.Sync)
+}
+
+function Add-GuiEvent {
+    # Structured progress for the GUI: one entry per repair step.
+    param($Ctx, [string]$Id, [string]$Title, [string]$State, [string]$Note)
+    if (Test-GuiContext $Ctx) { [void]$Ctx.Sync.Events.Add([pscustomobject]@{ Id = $Id; Title = $Title; State = $State; Note = $Note; Time = (Get-Date).ToString('HH:mm:ss') }) }
 }
 
 function Write-Section {

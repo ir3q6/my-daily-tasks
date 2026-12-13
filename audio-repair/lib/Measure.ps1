@@ -50,7 +50,16 @@ function Invoke-InputSurvey {
 
 function Invoke-SpeechTest {
     param($Ctx, [string]$When)
-    if (-not (Test-Permission $Ctx 'MicrophoneCapture') -or -not $Ctx.Interactive -or $Ctx.NoVoiceTest) { return $null }
+    if (-not (Test-Permission $Ctx 'MicrophoneCapture') -or $Ctx.NoVoiceTest) { return $null }
+    if (Test-GuiContext $Ctx) {
+        # The GUI shows a 3-second countdown, then "speak now" while we record.
+        $Ctx.Sync.Voice = [pscustomobject]@{ When = $When; Stage = 'ready'; Until = (Get-Date).AddSeconds(3).ToString('o') }
+        Start-Sleep -Seconds 3
+        $Ctx.Sync.Voice = [pscustomobject]@{ When = $When; Stage = 'recording'; Until = (Get-Date).AddSeconds(6).ToString('o') }
+        try { return Measure-Input -Ctx $Ctx -Device -1 -Name 'Default input' -Seconds 6 -Tag "speech-$When" }
+        finally { $Ctx.Sync.Voice = $null }
+    }
+    if (-not $Ctx.Interactive) { return $null }
     Write-Host ''
     Write-Host "  VOICE TEST ($When): when you press Enter, speak normally for 6 seconds," -ForegroundColor White
     Write-Host '  the way you talk on stream (include one louder laugh or word).' -ForegroundColor White

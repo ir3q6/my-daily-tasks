@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="midnight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مُصلح الصوت · Audio Repair</title>
+<script>
+/* Apply the saved theme before first paint so there is no flash. */
+try{var t=localStorage.getItem('ar.theme')||'midnight';if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'midnight';document.documentElement.dataset.theme=t;
+var fs=localStorage.getItem('ar.font');if(fs)document.documentElement.dataset.font=fs;}catch(e){}
+</script>
+<style>
+/* ============================================================ themes */
+:root{
+  --radius:16px;--radius-s:10px;
+  --good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;
+  --font:"Segoe UI","Segoe UI Variable",Tahoma,"Noto Sans Arabic","Geeza Pro",system-ui,sans-serif;
+  --mono:"Cascadia Mono",Consolas,Menlo,monospace;
+}
+html[data-theme="midnight"]{color-scheme:dark;
+  --bg:#0b1020;--bg2:#0f1630;--panel:#141c36;--panel2:#1a2444;--line:#26335c;--ink:#e8edfb;--ink2:#9aa6c8;--ink3:#6b7699;
+  --acc:#4f8cff;--acc2:#7aa8ff;--accInk:#fff;--glow:rgba(79,140,255,.28);
+  --before:#e76624;--after:#338ced;--band:rgba(10,172,35,.16);
+  --grad:radial-gradient(1200px 600px at 85% -10%,rgba(79,140,255,.18),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(122,80,255,.12),transparent 60%);}
+html[data-theme="light"]{color-scheme:light;
+  --bg:#f3f5fa;--bg2:#eef1f8;--panel:#ffffff;--panel2:#f6f8fc;--line:#e1e6f0;--ink:#151b2c;--ink2:#5b6680;--ink3:#8a93a8;
+  --acc:#2563eb;--acc2:#1d4ed8;--accInk:#fff;--glow:rgba(37,99,235,.18);
+  --before:#f47230;--after:#257de0;--band:rgba(10,172,35,.13);
+  --grad:radial-gradient(1200px 600px at 85% -10%,rgba(37,99,235,.08),transparent 60%);}
+html[data-theme="studio"]{color-scheme:dark;
+  --bg:#110b1c;--bg2:#160f25;--panel:#1d1430;--panel2:#25193d;--line:#3a2a5c;--ink:#f1ebff;--ink2:#b5a6d6;--ink3:#7d6fa0;
+  --acc:#a78bfa;--acc2:#c4b5fd;--accInk:#16092b;--glow:rgba(167,139,250,.3);
+  --before:#e76624;--after:#338ced;--band:rgba(10,172,35,.16);
+  --grad:radial-gradient(1100px 600px at 90% -10%,rgba(236,72,153,.16),transparent 60%),radial-gradient(900px 600px at -10% 100%,rgba(167,139,250,.18),transparent 60%);}
+html[data-theme="emerald"]{color-scheme:dark;
+  --bg:#07130f;--bg2:#0a1a15;--panel:#0f221b;--panel2:#142b23;--line:#1f4236;--ink:#e6f7f0;--ink2:#94c2b0;--ink3:#5f8b7b;
+  --acc:#34d399;--acc2:#6ee7b7;--accInk:#052e1f;--glow:rgba(52,211,153,.26);
+  --before:#e76624;--after:#338ced;--band:rgba(52,211,153,.14);
+  --grad:radial-gradient(1100px 600px at 90% -10%,rgba(52,211,153,.14),transparent 60%),radial-gradient(800px 500px at -10% 100%,rgba(14,165,233,.10),transparent 60%);}
+html[data-theme="sunset"]{color-scheme:dark;
+  --bg:#160d09;--bg2:#1c110c;--panel:#241610;--panel2:#2d1c14;--line:#4a2f22;--ink:#fbeee6;--ink2:#d3b3a0;--ink3:#957563;
+  --acc:#fb923c;--acc2:#fdba74;--accInk:#2b1203;--glow:rgba(251,146,60,.28);
+  --before:#ee7fac;--after:#338ced;--band:rgba(10,172,35,.16);
+  --grad:radial-gradient(1100px 600px at 90% -10%,rgba(251,146,60,.16),transparent 60%),radial-gradient(800px 500px at -10% 100%,rgba(220,38,38,.10),transparent 60%);}
+html[data-font="large"]{font-size:17px}
+html{font-size:15px}
+
+/* ============================================================ base */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);background:var(--bg);background-image:var(--grad);background-attachment:fixed;color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.muted{color:var(--ink2)}.small{font-size:.86rem}.tiny{font-size:.78rem}
+h1,h2,h3{margin:0;line-height:1.3}
+.hidden{display:none!important}
+
+/* ============================================================ layout */
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.main{min-width:0}
+body{overflow-x:hidden}
+.side{background:color-mix(in srgb,var(--panel) 82%,transparent);border-inline-start:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;backdrop-filter:blur(10px)}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;box-shadow:0 6px 20px var(--glow);color:var(--accInk)}
+.brand b{font-size:1.05rem;display:block}.brand span{font-size:.75rem;color:var(--ink3)}
+.nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;color:var(--ink2);font-weight:600;font-size:.95rem;text-align:start;width:100%;transition:.15s}
+.nav:hover{background:var(--panel2);color:var(--ink)}
+.nav.on{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--ink)}
+.nav.on svg{color:var(--acc)}
+.nav .dot{margin-inline-start:auto;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px var(--glow);animation:pulse 1.4s infinite}
+.side .grow{flex:1}
+.sidecard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.8rem;color:var(--ink2);display:grid;gap:6px}
+.sidecard div{display:flex;justify-content:space-between;gap:8px}
+.main{padding:22px 30px 60px;max-width:1240px;width:100%}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.top h1{font-size:1.55rem}
+.top .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:.8rem;font-weight:600;background:var(--panel2);border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--ink3)}
+.chip.ok i{background:var(--good)}.chip.warn i{background:var(--warn)}.chip.run i{background:var(--acc);animation:pulse 1.2s infinite}
+.iconbtn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);color:var(--ink2)}
+.iconbtn:hover{color:var(--ink)}
+.demo{background:linear-gradient(90deg,color-mix(in srgb,var(--warn) 22%,transparent),transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);color:var(--ink);border-radius:12px;padding:9px 14px;font-size:.86rem;margin-bottom:18px;display:flex;gap:10px;align-items:center}
+
+/* ============================================================ components */
+.card{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card h3{font-size:1.02rem;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:12px;font-weight:700;background:var(--panel2);border:1px solid var(--line);transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accInk);border:0;box-shadow:0 8px 24px var(--glow)}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--crit);border-color:color-mix(in srgb,var(--crit) 40%,var(--line))}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{padding:6px 12px;font-size:.85rem;border-radius:10px}
+
+.hero{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
+.ring{position:relative;width:170px;height:170px}
+.ring svg{transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .v b{font-size:2.6rem;line-height:1}.ring .v span{font-size:.8rem;color:var(--ink2)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mode{text-align:start;padding:18px;border-radius:var(--radius);background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px;transition:.18s;position:relative}
+.mode:hover{transform:translateY(-2px);border-color:var(--acc);box-shadow:0 10px 30px var(--glow)}
+.mode .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.mode b{font-size:1.05rem}.mode p{margin:0;color:var(--ink2);font-size:.86rem}
+.mode .tag{position:absolute;top:14px;inset-inline-end:14px;font-size:.7rem;font-weight:700;background:var(--acc);color:var(--accInk);padding:2px 8px;border-radius:999px}
+.opts{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px}
+.switch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:.9rem;color:var(--ink2);user-select:none}
+.switch input{appearance:none;width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:.2s;margin:0;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked{background:var(--acc)}
+.switch input:checked::after{inset-inline-start:19px}
+.dev{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+.dev:last-child{border-bottom:0}
+.dev .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.badge.acc{background:color-mix(in srgb,var(--acc) 18%,transparent);border-color:transparent;color:var(--acc2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.88rem}
+.kv span:nth-child(odd){color:var(--ink2)}
+
+/* stepper */
+.stepper{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.step{flex:1;min-width:92px;padding:10px 8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);text-align:center;font-size:.8rem;font-weight:600;color:var(--ink3);position:relative}
+.step i{display:grid;place-items:center;width:26px;height:26px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--line);font-style:normal;font-size:.75rem}
+.step.done{color:var(--ink2)}.step.done i{background:var(--good);border-color:var(--good);color:#fff}
+.step.now{color:var(--ink);border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}.step.now i{border-color:var(--acc);border-top-color:transparent;animation:spin 1s linear infinite}
+.now-line{display:flex;align-items:center;gap:12px;font-size:1.05rem;font-weight:700;margin-bottom:6px}
+.spinner{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:spin .9s linear infinite;flex:none}
+.timeline{display:grid;gap:8px;max-height:420px;overflow:auto;padding-inline-end:4px}
+.tl{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);animation:fadein .3s}
+.tl .st{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:800;font-size:.85rem;color:#fff}
+.tl .t{font-weight:600;font-size:.9rem}.tl .n{font-size:.8rem;color:var(--ink2)}
+.log{font-family:var(--mono);font-size:.78rem;line-height:1.55;background:color-mix(in srgb,var(--bg) 70%,#000);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:360px;overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word}
+.log .STEP{color:#d77cff}.log .OK{color:#56d364}.log .WARN{color:#f1d24a}.log .ERROR{color:#ff7b72}.log .INFO{color:#9aa6c8}
+html[data-theme="light"] .log{background:#0f1424;color:#c9d1d9}
+
+/* issues */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.fchip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-size:.82rem;font-weight:700;color:var(--ink2);display:inline-flex;gap:7px;align-items:center}
+.fchip.on{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.fchip i,.pr i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.issue{border:1px solid var(--line);border-radius:14px;background:var(--panel2);overflow:hidden;border-inline-start:5px solid var(--pc,var(--ink3));animation:fadein .25s}
+.issue + .issue{margin-top:10px}
+.issue .hd{display:flex;gap:12px;align-items:center;padding:13px 16px;cursor:pointer}
+.issue .tt{flex:1;min-width:0}
+.issue .tt b{display:block;font-size:.97rem}
+.issue .tt span{font-size:.8rem;color:var(--ink2)}
+.issue .bd{padding:0 16px 16px;display:none}
+.issue.open .bd{display:block}
+.issue .chev{transition:.2s;color:var(--ink3)}.issue.open .chev{transform:rotate(180deg)}
+.pr{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;background:color-mix(in srgb,var(--pc) 16%,transparent);color:var(--ink);white-space:nowrap}
+.pr i{background:var(--pc)}
+.facts{display:grid;grid-template-columns:130px 1fr;gap:7px 14px;font-size:.86rem;margin-top:6px}
+.facts dt{color:var(--ink2);font-weight:600}.facts dd{margin:0}
+.facts dd.en{direction:ltr;text-align:left}
+.stat{font-size:.74rem;font-weight:800;padding:4px 10px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.stat.f{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.stat.p{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.stat.u{background:color-mix(in srgb,var(--crit) 18%,transparent);color:#ff7b72}
+html[data-theme="light"] .stat.f{color:#067a17}html[data-theme="light"] .stat.p{color:#8a5d00}html[data-theme="light"] .stat.u{color:#b42324}
+.next{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:.85rem}
+.sticky{position:sticky;bottom:14px;margin-top:16px;display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.sticky .sp{flex:1}
+
+/* results */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{padding:16px 18px;border-radius:var(--radius);background:var(--panel2);border:1px solid var(--line)}
+.tile .lb{font-size:.82rem;color:var(--ink2);display:flex;gap:7px;align-items:center}
+.tile .num{font-size:2.2rem;font-weight:800;line-height:1.15;margin-top:4px}
+.tile .sub{font-size:.8rem;color:var(--ink3)}
+.score-pair{display:flex;align-items:center;gap:14px}
+.arrow{color:var(--ink3);font-size:1.4rem}
+
+/* bullet chart */
+.legend{display:flex;gap:16px;font-size:.82rem;color:var(--ink2);align-items:center;flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px;box-shadow:0 0 0 2px var(--panel)}
+.legend .band{width:18px;height:10px;border-radius:3px;background:var(--band);border:1px solid color-mix(in srgb,var(--good) 40%,transparent);box-shadow:none}
+.bullets{display:grid;gap:4px;margin-top:10px}
+.brow{display:grid;grid-template-columns:150px 1fr 150px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.brow:last-child{border-bottom:0}
+.brow .lbl b{display:block;font-size:.9rem}.brow .lbl span{font-size:.75rem;color:var(--ink3)}
+.track{position:relative;height:30px;direction:ltr}
+.track .base{position:absolute;top:14px;left:0;right:0;height:2px;background:var(--line);border-radius:2px}
+.track .zone{position:absolute;top:7px;height:16px;background:var(--band);border:1px solid color-mix(in srgb,var(--good) 35%,transparent);border-radius:4px}
+.track .mk{position:absolute;top:6px;width:18px;height:18px;margin-left:-9px;border-radius:50%;box-shadow:0 0 0 2px var(--panel);cursor:default}
+.track .mk::before{content:"";position:absolute;inset:-8px}
+.track .ln{position:absolute;top:14px;height:2px;opacity:.55}
+.track .ticks{position:absolute;top:24px;left:0;right:0;font-size:.66rem;color:var(--ink3);display:flex;justify-content:space-between}
+.vals{font-size:.82rem;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.vals b{font-weight:700}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:.8rem;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:260px}
+table.t{width:100%;border-collapse:collapse;font-size:.84rem}
+table.t th,table.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start}
+table.t th{color:var(--ink2);font-weight:700;font-size:.78rem}
+table.t td.n{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(3,6,15,.62);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:40;padding:20px;animation:fadein .2s}
+.modal{width:min(760px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.modal h2{font-size:1.3rem;margin-bottom:4px}
+.perm{display:flex;gap:14px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin-top:10px;align-items:flex-start}
+.perm .pt{flex:1}
+.perm .pt b{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.perm .pt p{margin:4px 0 0;font-size:.83rem;color:var(--ink2)}
+.perm .pt .en{direction:ltr;text-align:left;font-size:.76rem;color:var(--ink3);margin-top:4px}
+.admin{font-size:.7rem;font-weight:800;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+html[data-theme="light"] .admin{color:#8a5d00}
+.elev{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent);font-size:.88rem;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.mfoot{display:flex;gap:10px;justify-content:flex-start;margin-top:18px;flex-wrap:wrap}
+
+/* voice */
+.voice{text-align:center}
+.mic{width:150px;height:150px;border-radius:50%;margin:16px auto;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accInk);position:relative}
+.mic.rec{background:linear-gradient(135deg,#ef4444,#f97316)}
+.mic.rec::before,.mic.rec::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid rgba(239,68,68,.45);animation:ring 1.6s infinite}
+.mic.rec::after{animation-delay:.8s}
+.count{font-size:3rem;font-weight:800;line-height:1}
+.bars{display:flex;gap:4px;justify-content:center;height:36px;align-items:center;margin-top:8px}
+.bars span{width:5px;border-radius:3px;background:var(--acc);animation:eq 1s ease-in-out infinite}
+
+/* themes picker */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.th{border-radius:14px;border:2px solid var(--line);overflow:hidden;text-align:start;background:var(--panel2);transition:.15s}
+.th:hover{transform:translateY(-2px)}
+.th.on{border-color:var(--acc);box-shadow:0 0 0 4px var(--glow)}
+.th .pv{height:74px;display:grid;grid-template-columns:30% 1fr;gap:0}
+.th .pv div:first-child{opacity:.9}
+.th .pv div:last-child{padding:10px;display:grid;gap:6px;align-content:start}
+.th .pv i{display:block;height:8px;border-radius:4px}
+.th b{display:block;padding:8px 12px;font-size:.88rem}
+
+.empty{text-align:center;padding:40px 20px;color:var(--ink2)}
+.empty svg{color:var(--ink3);margin-bottom:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:11px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:60;font-weight:600;animation:fadein .2s}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}}
+@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
+@keyframes eq{0%,100%{height:8px}50%{height:34px}}
+
+/* responsive (also lets the window be narrow) */
+.menu-btn{display:none}
+.sidebg{display:none;position:fixed;inset:0;background:rgba(3,6,15,.5);z-index:44}
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;inset-block:0;inset-inline-start:0;width:260px;z-index:45;transform:translateX(110%);transition:.25s;height:100%}
+  html[dir="rtl"] .side{transform:translateX(110%)}
+  .side.show,html[dir="rtl"] .side.show{transform:none;box-shadow:0 0 60px rgba(0,0,0,.5)}
+  .side.show+.sidebg{display:block}
+  .menu-btn{display:grid}
+  .main{padding:16px 16px 60px}
+  .g2,.g3,.g4,.modes,.tiles{grid-template-columns:1fr 1fr}
+  .hero{grid-template-columns:1fr;justify-items:center;text-align:center}
+}
+@media (max-width:620px){
+  .g2,.g3,.g4,.modes,.tiles{grid-template-columns:1fr}
+  .brow{grid-template-columns:1fr;gap:4px}
+  .vals{text-align:left}
+  .facts{grid-template-columns:1fr}
+  .grid[style*="grid-template-columns"]{grid-template-columns:1fr!important}
+  .top{flex-wrap:wrap;gap:10px}
+  table{font-size:.78rem}
+  .tbl-wrap,.card{overflow-x:auto}
+  .top h1{font-size:1.2rem}
+  .stepper .step span{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0"/></svg></div>
+      <div><b>مُصلح الصوت</b><span class="ltr">Audio Repair · v1.0</span></div>
+    </div>
+    <div id="nav"></div>
+    <div class="grow"></div>
+    <div class="sidecard" id="sidecard"></div>
+  </aside>
+  <div class="sidebg" onclick="toggleMenu()"></div>
+  <main class="main">
+    <div class="top">
+      <button class="iconbtn menu-btn" onclick="toggleMenu()" aria-label="القائمة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <h1 id="title"></h1>
+      <div class="sp"></div>
+      <span class="chip" id="statusChip"></span>
+      <span class="chip" id="adminChip"></span>
+      <button class="iconbtn" onclick="cycleTheme()" title="تبديل الثيم" aria-label="تبديل الثيم"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+    </div>
+    <div id="demoBar"></div>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="modalRoot"></div>
+<div id="tip" class="tip hidden"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Audio Repair interface. On Windows it talks to AudioRepairGui.ps1 over
+   http://localhost with a token. Opened any other way it runs a DEMO with
+   a simulated PC so the whole program can be explored.
+   ===================================================================== */
+
+// ---------------------------------------------------------------- icons
+const I = {
+  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+  run:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',
+  results:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  wave:'<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>',
+  log:'<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  palette:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="16" cy="10" r="1.3" fill="currentColor"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2a3 3 0 0 0 3-3"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  hand:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V6a1.5 1.5 0 0 1 3 0v8c0 4-3 7-7 7h-.5A6.5 6.5 0 0 1 4 15.5V12a1.5 1.5 0 0 1 3 0v2"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  spk:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+  obs:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="8" r="2.4"/><circle cx="8.3" cy="14" r="2.4"/><circle cx="15.7" cy="14" r="2.4"/>',
+  pc:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  chev:'<path d="M6 9l6 6 6-6"/>',
+  check:'<path d="M5 12l5 5 9-10"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  file:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>',
+  folder:'<path d="M3 6h6l2 2h10v11H3z"/>',
+  play:'<path d="M7 4l13 8-13 8z"/>',
+};
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------------------------------------------------------- vocabulary
+const PRI = {CRITICAL:{ar:'حرج',c:'var(--crit)'},HIGH:{ar:'عالي',c:'var(--serious)'},MEDIUM:{ar:'متوسط',c:'var(--warn)'},LOW:{ar:'منخفض',c:'var(--ink3)'}};
+const PRI_ORDER=['CRITICAL','HIGH','MEDIUM','LOW'];
+const CAT = {'Windows services':'خدمات ويندوز','Devices & drivers':'الأجهزة والتعريفات','Levels':'المستويات','Formats':'الصيغ والترددات','Privacy':'الخصوصية','Signal tests':'اختبارات الإشارة','Dropouts':'انقطاعات','Noise':'الضوضاء','Clipping':'التشوّه','OBS':'OBS','OBS routing':'توجيه OBS','OBS mixer':'خلّاط OBS','OBS filters':'فلاتر OBS'};
+const STATUS = {'FIXED':{ar:'تم الإصلاح',k:'f',i:'check'},'PARTIALLY FIXED':{ar:'تحسّن جزئياً',k:'p',i:'wave'},'UNRESOLVED':{ar:'غير محلول',k:'u',i:'x'}};
+const ACTION = {Fixed:'تم الإصلاح والتحقق',Applied:'تم التطبيق، تحقّق بالاختبار النهائي',Improved:'تحسّن',NotVerified:'تطبّق بس المشكلة باقية',Reverted:'تم التراجع تلقائياً لأنه سوّى مشكلة',Failed:'فشل',NoAutoFix:'يحتاج تدخّل يدوي',NeedsPermission:'يحتاج صلاحية',NeedsReview:'يحتاج موافقتك (الوضع اليدوي)',Rejected:'رفضته',Deferred:'مؤجّل',Blocked:'محجوب (OBS مفتوح)',Skipped:'تخطّيته',NotAttempted:'—',ScanOnly:'فحص فقط',NewInFinal:'ظهر بالتحقق النهائي',WouldApply:'تجربة فقط'};
+const PERM_AR = {
+  ReadAudioConfig:['قراءة إعدادات الصوت','حتى نفحص الخدمات والأجهزة والتعريفات والخصوصية وملفات OBS. قراءة فقط.'],
+  MicrophoneCapture:['تسجيل عينات قصيرة من المايك','حتى نقيس المستوى والتشوّه والضوضاء والانقطاعات والـ LUFS. التسجيلات تبقى على جهازك.'],
+  PlaybackTest:['تشغيل نغمات اختبار','نغمة هادئة قصيرة على كل سماعة حتى نتأكد إنها تشتغل.'],
+  ModifyUserAudioSettings:['تعديل إعدادات صوتك','فك الكتم، ضبط المستويات، السماح للمايك لحسابك، وإيقاف خفض الأصوات بالمكالمات.'],
+  ModifyObsConfig:['تعديل إعدادات صوت OBS','التوجيه والمراقبة والأجهزة المفقودة والتردد والـ bitrate وسلسلة فلاتر المايك. نسخة احتياطية قبلها.'],
+  ModifySystemAudioSettings:['تعديل إعدادات الصوت للنظام','نوع تشغيل خدمات الصوت، خصوصية المايك للجهاز كله، وتوفير طاقة USB.'],
+  RestartAudioServices:['تشغيل أو إعادة تشغيل خدمات الصوت','Audiosrv و AudioEndpointBuilder. الصوت يوقف ثانيتين تقريباً.'],
+  ResetAudioDevices:['إعادة تشغيل أجهزة الصوت','تعطيل ثم تفعيل الجهاز المعطوب فقط. ما ينصّب ولا يحذف تعريفات.'],
+  CreateRestorePoint:['إنشاء نقطة استعادة للنظام','شبكة أمان إضافية فوق النسخ الاحتياطية.'],
+};
+const PHASES=[['permissions','الأذونات'],['scanning','الفحص'],['measuring','القياس'],['analyzing','التشخيص'],['repairing','الإصلاح'],['verifying','التحقق'],['done','التقرير']];
+const PHASE_TEXT={idle:'جاهز',starting:'يبدأ...',scanning:'يفحص الخدمات والأجهزة وOBS...',measuring:'يقيس المايكات والسماعات...',analyzing:'يشخّص المشاكل...',review:'بانتظار موافقتك',repairing:'يصلّح المشاكل بالترتيب...',verifying:'التحقق النهائي...',done:'اكتمل',error:'صار خطأ'};
+
+// Arabic titles for the engine's issues (details stay in the engine's English).
+function arTitle(it){
+  const id=it.Id, t=it.Target||'', name=(id.split(':')[2]||'').trim(), q=s=>`«${s}»`;
+  const R=[
+    [/^svc:(\w+):stopped/,m=>`خدمة الصوت ${m[1]} متوقفة`],[/^svc:(\w+):starttype/,m=>`خدمة ${m[1]} ما تشتغل تلقائياً مع ويندوز`],[/^svc:(\w+):missing/,m=>`خدمة ${m[1]} مفقودة من ويندوز`],
+    [/^dev:error:/,()=>`جهاز صوت بحالة خطأ: ${t}`],[/^dev:disabled:/,()=>`جهاز معطّل: ${t}`],
+    [/^ep:none:Render/,()=>'ماكو أي سماعة شغّالة'],[/^ep:none:Capture/,()=>'ماكو أي مايك شغّال'],
+    [/^ep:nodefault:Render/,()=>'ماكو سماعة افتراضية'],[/^ep:nodefault:Capture/,()=>'ماكو مايك افتراضي'],
+    [/^ep:muted:Capture/,()=>'المايك الافتراضي مكتوم بويندوز'],[/^ep:muted:Render/,()=>'السماعة الافتراضية مكتومة بويندوز'],
+    [/^ep:level:Capture/,()=>'مستوى المايك بويندوز واطي جداً'],[/^ep:level:Render/,()=>'مستوى السماعة بويندوز واطي جداً'],
+    [/^ep:rate-mismatch/,()=>'تردد المايك يختلف عن تردد السماعة'],
+    [/^privacy:.*NonPackaged/,()=>'ويندوز مانع برامج الكمبيوتر (OBS، ديسكورد) من المايك'],[/^privacy:HKLM/,()=>'المايك ممنوع للجهاز كله بإعدادات الخصوصية'],[/^privacy:/,()=>'المايك ممنوع لحسابك بإعدادات الخصوصية'],
+    [/^win:ducking/,()=>'ويندوز يوطّي باقي الأصوات وقت المكالمات'],[/^power:usb-suspend/,()=>'توفير طاقة USB يقطّع صوت الجهاز'],
+    [/^meas:input-error/,()=>`تعذّر التسجيل من ${t}`],[/^meas:silent/,()=>`${t} يسجّل صمت تام`],[/^meas:dropouts/,()=>`الصوت ينقطع من ${t}`],
+    [/^meas:dc/,()=>`إزاحة DC بإشارة ${t}`],[/^meas:noise/,()=>'ضوضاء الخلفية بالمايك عالية'],[/^meas:clipping/,()=>'صوتك يتشوّه (Clipping)'],[/^meas:quiet/,()=>'صوتك واطي جداً'],
+    [/^meas:output-error/,()=>`السماعة ${t} فشلت بتشغيل نغمة الاختبار`],[/^meas:not-heard/,()=>'نغمة الاختبار اشتغلت بس ما انسمعت'],
+    [/^obs:samplerate/,()=>'تردد OBS يختلف عن تردد أجهزتك'],[/^obs:bitrate/,()=>'جودة صوت البث (Bitrate) واطية'],
+    [/^obs:missing-device/,()=>`المصدر ${q(name)} بـ OBS مربوط بجهاز مفصول`],[/^obs:duplicate/,()=>`${q(name)} يلتقط نفس الجهاز مرتين`],
+    [/^obs:muted/,()=>`المايك ${q(name)} مكتوم بـ OBS`],[/^obs:no-tracks/,()=>`${q(name)} مو مربوط بأي مسار صوت`],
+    [/^obs:monitor-loop/,()=>`صوت ${q(name)} يرجع على نفسه (صدى)`],[/^obs:mic-monitor/,()=>`المايك ${q(name)} عليه مراقبة (Monitor)`],
+    [/^obs:mic-fader/,()=>`مستوى المايك ${q(name)} بـ OBS واطي جداً`],[/^obs:gain/,()=>`فلتر Gain عالي جداً على ${q(name)}`],
+    [/^obs:no-noise/,()=>`ماكو إزالة ضوضاء على ${q(name)}`],[/^obs:no-compressor/,()=>`ماكو كمبريسر على ${q(name)}`],
+    [/^obs:no-limiter/,()=>`ماكو ليمتر يحمي ${q(name)} من التشوّه`],[/^obs:filter-order/,()=>`ترتيب الفلاتر على ${q(name)} غلط`],
+    [/^obs:collection-unreadable/,()=>'ملف مشاهد OBS ما ينقرأ'],
+  ];
+  for(const [re,f] of R){const m=id.match(re);if(m)return f(m);}
+  return it.Title;
+}
+
+// ===================================================================== API
+const TOKEN=(location.hash.match(/t=([A-Za-z0-9_-]+)/)||[])[1];
+const LIVE=!!TOKEN && /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+const httpApi={
+  async call(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Token':TOKEN,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j;},
+  state(){return this.call('/api/state')},
+  progress(l,e){return this.call(`/api/progress?log=${l}&ev=${e}`)},
+  permissions(grant,revoke){return this.call('/api/permissions',{grant,revoke})},
+  elevate(){return this.call('/api/elevate',{})},
+  start(o){return this.call('/api/start',o)},
+  apply(ids){return this.call('/api/apply',{approve:ids})},
+  rollback(session,issue){return this.call('/api/rollback',{session,issue:issue||''})},
+  open(what,session){return this.call('/api/open',{what,session})},
+};
+
+// ------------------------------------------------------------- demo engine
+const demoApi=(()=>{
+  const now=()=>new Date();
+  const hh=()=>now().toTimeString().slice(0,8);
+  const PERM_EN={ReadAudioConfig:'Read audio configuration',MicrophoneCapture:'Record short microphone test samples',PlaybackTest:'Play short test tones',ModifyUserAudioSettings:'Change your own audio settings',ModifyObsConfig:'Change OBS Studio audio configuration',ModifySystemAudioSettings:'Change system-wide audio settings',RestartAudioServices:'Start or restart the Windows Audio services',ResetAudioDevices:'Reset audio devices',CreateRestorePoint:'Create a System Restore point'};
+  const ADMIN={ModifySystemAudioSettings:1,RestartAudioServices:1,ResetAudioDevices:1,CreateRestorePoint:1};
+  let grants=JSON.parse(localStorage.getItem('ar.demo.grants')||'{}');
+  let isAdmin=localStorage.getItem('ar.demo.admin')==='1';
+  let sessions=JSON.parse(localStorage.getItem('ar.demo.sessions')||'[]');
+  const S={busy:false,phase:'idle',mode:null,error:null,voice:null,log:[],events:[],issues:null,result:null,scoreBefore:null,baseline:null};
+  const save=()=>{localStorage.setItem('ar.demo.grants',JSON.stringify(grants));localStorage.setItem('ar.demo.sessions',JSON.stringify(sessions.slice(0,20)));};
+  const eff=k=>!!grants[k]&&(!ADMIN[k]||isAdmin);
+  const log=(t,l='INFO')=>S.log.push({Time:hh(),Level:l,Text:t});
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const mk=(o)=>Object.assign({Target:'',Improvement:'',Risks:'None expected.',Permission:'',HasFix:false,AutoSafe:true,ManualSteps:'',VerifyBy:'scan',Action:'NotAttempted',ActionNote:'',FinalStatus:'',FinalNote:''},o);
+  function scenario(){return [
+    mk({Id:'privacy:HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone\\NonPackaged',Priority:'CRITICAL',Category:'Privacy',Target:'Microphone privacy',Title:'Desktop apps (OBS, Discord, games) are not allowed to use the microphone',RootCause:'Windows privacy settings hand affected apps pure digital silence instead of the microphone signal.',Repair:'Allow microphone access (Settings > Privacy & security > Microphone).',Improvement:'Apps receive the real microphone signal.',Risks:'Apps you allow can record when they run; per-app switches still apply.',Permission:'ModifyUserAudioSettings',HasFix:true}),
+    mk({Id:'obs:missing-device:Mic/Aux',Priority:'CRITICAL',Category:'OBS routing',Target:"'Mic/Aux'",Title:"'Mic/Aux' captures a device that is disconnected or disabled",RootCause:'The source is bound to an endpoint that Windows does not report as active (unplugged, disabled, or its driver was reinstalled and got a new ID). OBS records silence from it.',Repair:"Point 'Mic/Aux' at the Windows default microphone.",Improvement:'Audio from this source comes back.',Risks:'If you deliberately use a non-default device, pick it again in the source properties.',Permission:'ModifyObsConfig',HasFix:true}),
+    mk({Id:'meas:clipping',Priority:'HIGH',Category:'Clipping',Target:'Default input',Title:'Your voice clips: 412 samples at full scale, true peak 0.4 dBTP',RootCause:'The Windows input level is too high for how loud you speak; peaks hit 0 dBFS and are flattened into harsh distortion before OBS can do anything.',Repair:'Lower the Windows input level by 10 dB.',Improvement:'Clean peaks with headroom; the OBS limiter then only catches rare spikes.',Risks:'The voice gets quieter in other apps too.',Permission:'ModifyUserAudioSettings',HasFix:true,VerifyBy:'speech'}),
+    mk({Id:'obs:monitor-loop:Desktop Audio',Priority:'HIGH',Category:'OBS routing',Target:"'Desktop Audio'",Title:"Desktop audio 'Desktop Audio' is monitored back to the desktop",RootCause:'Monitoring a desktop-capture source plays it to an output device that the same source captures again: echo or a howling feedback loop.',Repair:"Set monitoring for 'Desktop Audio' to Monitor Off.",Improvement:'No echo or feedback from desktop audio.',Permission:'ModifyObsConfig',HasFix:true}),
+    mk({Id:'meas:dropouts:default',Priority:'HIGH',Category:'Dropouts',Target:"'Default input'",Title:"'Default input' dropped audio 3 time(s) in 3 s",RootCause:'The signal was cut to digital zero mid-stream: buffer underruns from USB power saving, a busy DPC/driver, or a loose connection.',ManualSteps:'If a USB device: use a rear USB port directly on the PC (no hub). Update chipset and audio drivers. LatencyMon can identify a misbehaving driver.'}),
+    mk({Id:'power:usb-suspend',Priority:'HIGH',Category:'Dropouts',Target:'USB Audio Device',Title:'USB selective suspend is on while a USB audio device drops out',RootCause:'Windows may power down the USB port between bursts of activity; USB microphones and interfaces then lose samples (clicks, gaps).',Repair:'Disable USB selective suspend in the current power plan.',Improvement:'Fewer or no dropouts on USB audio.',Risks:'Slightly higher idle power use on laptops.',Permission:'ModifySystemAudioSettings',HasFix:true}),
+    mk({Id:'obs:duplicate:Mic copy',Priority:'HIGH',Category:'OBS routing',Target:"'Mic copy'",Title:"'Mic copy' captures the same device as 'Mic/Aux'",RootCause:'Two sources capture one device, so it is mixed in twice: +6 dB louder, comb-filtered/echoey, and more likely to clip.',Repair:"Mute 'Mic copy'.",Improvement:'Single, clean copy of the device in the mix.',Risks:'If the two sources sit in different scenes that are never live together this is harmless; review before approving.',Permission:'ModifyObsConfig',HasFix:true,AutoSafe:false}),
+    mk({Id:'svc:Audiosrv:starttype',Priority:'HIGH',Category:'Windows services',Target:'Audiosrv',Title:"Audiosrv starts as 'Manual' instead of Automatic",RootCause:'After the next reboot audio will be unavailable until something starts the service by hand.',Repair:'Set Audiosrv to start automatically.',Improvement:'Audio works after every reboot.',Permission:'ModifySystemAudioSettings',HasFix:true}),
+    mk({Id:'win:ducking',Priority:'MEDIUM',Category:'Levels',Target:'Communications activity',Title:'Windows ducks other audio during calls (reduce other sounds by 80% (Windows default))',RootCause:'When Discord, Teams or any voice app opens the microphone, Windows lowers every other sound: game/music level in your stream suddenly drops.',Repair:"Set Sound > Communications to 'Do nothing'.",Improvement:'Consistent desktop audio level while you talk.',Permission:'ModifyUserAudioSettings',HasFix:true}),
+    mk({Id:'obs:no-limiter:Mic/Aux',Priority:'MEDIUM',Category:'OBS filters',Target:"'Mic/Aux'",Title:"No limiter protects 'Mic/Aux' from clipping",RootCause:'Laughs, shouts and plosives exceed 0 dBFS and clip in the stream; nothing catches them.',Repair:'Add a limiter at -1.5 dB as the last filter.',Improvement:'Peaks capped below -1 dBTP; no harsh digital distortion.',Permission:'ModifyObsConfig',HasFix:true}),
+    mk({Id:'obs:filter-order:Mic/Aux',Priority:'MEDIUM',Category:'OBS filters',Target:"'Mic/Aux'",Title:"Filters on 'Mic/Aux' are in a problematic order",RootCause:'Current order: Compressor > Noise Suppression. A compressor before noise suppression raises the noise it is then asked to remove.',Repair:'Reorder to: Noise Suppression > Compressor.',Improvement:'Less pumping noise and reliable peak protection.',Permission:'ModifyObsConfig',HasFix:true}),
+    mk({Id:'obs:samplerate',Priority:'MEDIUM',Category:'OBS',Target:'basic.ini',Title:'OBS runs at 44100 Hz but most devices run at 48000 Hz',RootCause:'Every device whose rate differs from OBS is resampled in real time, which adds latency, CPU load and can cause crackle or drift on long recordings.',Repair:'Set OBS Settings > Audio > Sample Rate to 48000 Hz.',Improvement:'No resampling between Windows and OBS; lower latency and fewer artefacts.',Risks:'Takes effect the next time OBS starts.',Permission:'ModifyObsConfig',HasFix:true}),
+    mk({Id:'ep:rate-mismatch',Priority:'MEDIUM',Category:'Formats',Target:'Line In / Speakers',Title:'Microphone runs at 44100 Hz but output at 48000 Hz',RootCause:'Mixed rates force resampling in Windows and OBS; on some USB devices this causes crackle or slow drift.',ManualSteps:'Control Panel > Sound > (each device) > Properties > Advanced: choose 48000 Hz for both. (Windows has no supported API to change it automatically.)'}),
+    mk({Id:'obs:no-compressor:Mic/Aux',Priority:'LOW',Category:'OBS filters',Target:"'Mic/Aux'",Title:"No compressor on 'Mic/Aux'",RootCause:'Without compression, quiet and loud speech differ by 20 dB or more, so viewers keep adjusting volume.',Repair:'Add a gentle compressor (4:1, -18 dB threshold, 6/60 ms).',Improvement:'More even voice level.',Permission:'ModifyObsConfig',HasFix:true}),
+    mk({Id:'obs:bitrate',Priority:'LOW',Category:'OBS',Target:'basic.ini',Title:'Audio bitrate is only 96 kbps',RootCause:'AAC below 128 kbps audibly smears voice and music.',Repair:'Raise the audio bitrate to 160 kbps.',Improvement:'Cleaner encoded audio in streams and recordings.',Risks:'About 0.03 Mbps more upload.',Permission:'ModifyObsConfig',HasFix:true}),
+  ];}
+  const st=(o)=>Object.assign({SampleRate:48000,Seconds:3,PeakDbfs:-40,TruePeakDbfs:-40,RmsDbfs:-50,NoiseFloorDbfs:-62,ActiveLevelDbfs:-45,LoudnessLufs:-50,DcOffsetPct:0.01,ClipPct:0,ClipSamples:0,Dropouts:0,DigitalSilence:false},o);
+  const outs=[{Name:'Default output',Error:'ok'},{Name:'Headphones (USB Headset)',Error:'ok'},{Name:'Speakers (Realtek(R) Audio)',Error:'ok'},{Name:'LG ULTRAGEAR (NVIDIA High Definition Audio)',Error:'ok'}];
+  function measures(final,usbFixed,clipFixed){
+    return {Inputs:[{Name:'Default input',Error:'ok',Stats:st({NoiseFloorDbfs:-58.6,PeakDbfs:-41.2,TruePeakDbfs:-41.0,ActiveLevelDbfs:-52.3,Dropouts:final&&usbFixed?0:3})},{Name:'Microphone (USB Headset)',Error:'ok',Stats:st({NoiseFloorDbfs:-58.9,Dropouts:final&&usbFixed?0:2})},{Name:'Line In (Realtek(R) Audio)',Error:'ok',Stats:st({NoiseFloorDbfs:-71.4,PeakDbfs:-60})}],
+      Speech:{Stats:clipFixed?st({Seconds:6,PeakDbfs:-6.8,TruePeakDbfs:-6.5,ActiveLevelDbfs:-19.4,LoudnessLufs:-21.0,NoiseFloorDbfs:-58.4,ClipPct:0,ClipSamples:0,Dropouts:usbFixed?0:2}):st({Seconds:6,PeakDbfs:0,TruePeakDbfs:0.4,ActiveLevelDbfs:-9.6,LoudnessLufs:-11.2,NoiseFloorDbfs:-48.5,ClipPct:0.143,ClipSamples:412,Dropouts:3}),Ffmpeg:null},
+      Outputs:outs};
+  }
+  const score=list=>Math.max(0,100-list.reduce((a,i)=>a+({CRITICAL:30,HIGH:12,MEDIUM:4,LOW:1}[i.Priority]),0));
+  async function voice(when){S.voice={When:when,Stage:'ready',Until:new Date(Date.now()+3000).toISOString()};await wait(3000);S.voice={When:when,Stage:'recording',Until:new Date(Date.now()+6000).toISOString()};await wait(6000);S.voice=null;}
+  let opts={};
+  async function startRun(mode){
+    S.busy=true;S.mode=mode;S.phase='starting';S.log=[];S.events=[];S.issues=null;S.result=null;S.error=null;
+    const sid=new Date().toISOString().replace(/[-:]/g,'').replace('T','-').slice(0,15);
+    S.sid=sid;
+    log(`Audio Repair session ${sid}, mode ${mode}, administrator: ${isAdmin?'True':'False'}`,'STEP');
+    S.phase='scanning';log('Scanning services, devices, endpoints, privacy and OBS...','STEP');await wait(1600);
+    S.phase='measuring';log('Measuring inputs and outputs (baseline)...','STEP');await wait(1800);
+    if(opts.voice&&eff('MicrophoneCapture'))await voice('baseline');
+    S.phase='analyzing';await wait(900);
+    S.list=scenario();S.scoreBefore=score(S.list);S.baseline=measures(false,false,false);
+    S.issues=S.list.map(x=>({...x}));
+    log(`Found ${S.list.length} issue(s): 2 CRITICAL, 6 HIGH, 5 MEDIUM, 2 LOW`,'STEP');
+    if(mode==='Auto')await repair(null);
+    else if(mode==='Manual'){S.phase='review';S.busy=false;}
+    else{S.list.forEach(i=>i.Action='ScanOnly');S.result={ScanOnly:true,SessionId:sid,ScoreBefore:S.scoreBefore,ScoreAfter:S.scoreBefore,Items:S.list,Baseline:S.baseline,Final:null,Journal:[]};S.phase='done';S.busy=false;}
+  }
+  async function repair(approve){
+    S.busy=true;S.phase='repairing';const journal=[];const L=S.list;const open=new Set(L.map(i=>i.Id));
+    const ord=[...L].sort((a,b)=>PRI_ORDER.indexOf(a.Priority)-PRI_ORDER.indexOf(b.Priority));
+    log('Backing up the current audio configuration...','STEP');await wait(700);log('Backup saved.','OK');
+    for(const it of ord){
+      if(it.Priority==='LOW' && L.some(x=>open.has(x.Id)&&(x.Priority==='CRITICAL'||x.Priority==='HIGH'))){it.Action='Deferred';continue;}
+      if(!it.HasFix){it.Action='NoAutoFix';continue;}
+      if(approve){ if(!approve.includes(it.Id)){it.Action='Rejected';continue;} }
+      else if(!it.AutoSafe){it.Action='NeedsReview';continue;}
+      if(it.Permission&&!eff(it.Permission)){it.Action='NeedsPermission';continue;}
+      S.events.push({Id:it.Id,Title:it.Title,State:'repairing',Note:'',Time:hh()});log('Repairing: '+it.Title,'STEP');
+      await wait(900+Math.random()*700);
+      journal.push({IssueId:it.Id,Title:it.Title,Time:now().toISOString().slice(0,19),Reverted:false});
+      if(it.VerifyBy==='speech'){it.Action='Applied';it.ActionNote='Verified in the final voice test.';log('Applied; will be verified by the final voice test.','OK');}
+      else{it.Action='Fixed';log('Verified: problem no longer detected.','OK');}
+      open.delete(it.Id);
+      if(it.Id==='power:usb-suspend'){open.delete('meas:dropouts:default');}
+      S.events.push({Id:it.Id,Title:it.Title,State:it.Action.toLowerCase(),Note:it.ActionNote,Time:hh()});
+    }
+    S.phase='verifying';log('Measuring inputs and outputs (final)...','STEP');await wait(1500);
+    if(opts.voice&&eff('MicrophoneCapture'))await voice('final');
+    const usbFixed=L.find(i=>i.Id==='power:usb-suspend').Action==='Fixed';
+    const clipFixed=L.find(i=>i.Id==='meas:clipping').Action==='Applied';
+    const final=measures(true,usbFixed,clipFixed);
+    for(const it of L){
+      const stillOpen=open.has(it.Id);
+      if(!stillOpen){it.FinalStatus='FIXED';it.FinalNote=it.Action==='NotAttempted'?'Resolved as a side effect of another repair; verified by re-scan.':it.Action==='Applied'?'Repaired and verified by the final test.':'Repaired and verified by re-scan.';if(it.Action==='NotAttempted'||it.Action==='NoAutoFix')it.Action='NotAttempted';continue;}
+      it.FinalStatus='UNRESOLVED';
+      it.FinalNote={NoAutoFix:'Needs manual action: '+it.ManualSteps,NeedsPermission:`Needs the '${PERM_EN[it.Permission]}' permission${ADMIN[it.Permission]?' (administrator)':''}.`,NeedsReview:'Not applied automatically because it may be intentional. Run Manual mode to approve it.',Rejected:'You rejected this repair.',Deferred:'Deferred: low-priority polish is skipped while critical/high problems remain. Run again once they are solved.'}[it.Action]||'Still present after repair.';
+    }
+    if(!usbFixed){const d=L.find(i=>i.Id==='meas:dropouts:default');if(d.FinalStatus==='UNRESOLVED'){d.FinalStatus='PARTIALLY FIXED';d.FinalNote='Improved (now 2 dropouts instead of 3). Next: '+d.ManualSteps;}}
+    const left=L.filter(i=>i.FinalStatus!=='FIXED');
+    const counts={'FIXED':L.filter(i=>i.FinalStatus==='FIXED').length,'PARTIALLY FIXED':L.filter(i=>i.FinalStatus==='PARTIALLY FIXED').length,'UNRESOLVED':L.filter(i=>i.FinalStatus==='UNRESOLVED').length};
+    S.result={ScanOnly:false,SessionId:S.sid,Counts:counts,ScoreBefore:S.scoreBefore,ScoreAfter:score(left.filter(i=>i.FinalStatus==='UNRESOLVED').concat(left.filter(i=>i.FinalStatus==='PARTIALLY FIXED').map(i=>({Priority:'MEDIUM'})))),Items:[...L].sort((a,b)=>PRI_ORDER.indexOf(a.Priority)-PRI_ORDER.indexOf(b.Priority)),Baseline:S.baseline,Final:final,Journal:journal,Report:`C:\\Users\\you\\AppData\\Local\\AudioRepair\\sessions\\${S.sid}\\repair-report.md`,BackupDir:`C:\\Users\\you\\AppData\\Local\\AudioRepair\\sessions\\${S.sid}\\backup`};
+    log(`Done: FIXED ${counts['FIXED']}, PARTIALLY FIXED ${counts['PARTIALLY FIXED']}, UNRESOLVED ${counts['UNRESOLVED']}`,'OK');
+    if(journal.length)sessions.unshift({Id:S.sid,Changes:journal,HasReport:true,Dir:''});save();
+    S.phase='done';S.busy=false;
+  }
+  const perms=()=>Object.keys(PERM_EN).map(k=>({Key:k,Title:PERM_EN[k],Why:'',Enables:'',Admin:!!ADMIN[k],Approved:!!grants[k],Effective:eff(k)}));
+  return {
+    async state(){return {Demo:true,Computer:'MY-PC',IsAdmin:isAdmin,Busy:S.busy,Phase:S.phase,Mode:S.mode,Permissions:perms(),
+      Devices:[{Flow:'Capture',Name:'Microphone (USB Headset)',SampleRate:48000,Bits:16,Channels:1,Default:true},{Flow:'Capture',Name:'Line In (Realtek(R) Audio)',SampleRate:44100,Bits:24,Channels:2,Default:false},
+               {Flow:'Render',Name:'Headphones (USB Headset)',SampleRate:48000,Bits:16,Channels:2,Default:true},{Flow:'Render',Name:'Speakers (Realtek(R) Audio)',SampleRate:48000,Bits:24,Channels:2,Default:false},{Flow:'Render',Name:'LG ULTRAGEAR (NVIDIA High Definition Audio)',SampleRate:48000,Bits:24,Channels:2,Default:false}],
+      Obs:{Profile:'C:\\Users\\you\\AppData\\Roaming\\obs-studio\\basic\\profiles\\Main\\basic.ini',Collection:'C:\\Users\\you\\AppData\\Roaming\\obs-studio\\basic\\scenes\\Stream.json',Running:false},
+      Ffmpeg:false,Sessions:sessions,Version:'1.0'};},
+    async progress(l,e){return {Busy:S.busy,Phase:S.phase,Mode:S.mode,Error:S.error,Voice:S.voice,Log:S.log.slice(l),LogCount:S.log.length,Events:S.events.slice(e),EventCount:S.events.length,Issues:S.issues,ScoreBefore:S.scoreBefore,Baseline:S.baseline,Result:S.result};},
+    async permissions(g=[],r=[]){g.forEach(k=>grants[k]=Date.now());r.forEach(k=>delete grants[k]);save();return this.state();},
+    async elevate(){await wait(900);isAdmin=true;localStorage.setItem('ar.demo.admin','1');return {ok:true,demo:true};},
+    async start(o){if(S.busy)throw new Error('busy');opts=o;startRun(o.mode);return {ok:true};},
+    async apply(ids){repair(ids);return {ok:true};},
+    async rollback(session,issue){const s=sessions.find(x=>x.Id===session);const lines=[];if(s){[...s.Changes].reverse().forEach(c=>{if(!c.Reverted&&(!issue||c.IssueId===issue)){c.Reverted=true;lines.push('Reverted: '+c.Title);}});}save();return {ok:true,lines,state:await this.state()};},
+    async open(){return {ok:true,demo:true};},
+    reset(){localStorage.removeItem('ar.demo.grants');localStorage.removeItem('ar.demo.admin');localStorage.removeItem('ar.demo.sessions');location.reload();}
+  };
+})();
+const api=LIVE?httpApi:demoApi;
+
+// ================================================================ app state
+const app={view:'home',state:null,prog:null,logFrom:0,evFrom:0,log:[],events:[],filter:'ALL',approve:{},opts:{voice:true,tones:true,restorePoint:true},pendingMode:null,tableView:false,lastResult:null};
+try{Object.assign(app.opts,JSON.parse(localStorage.getItem('ar.opts')||'{}'))}catch(e){}
+
+const NAV=[['home','الرئيسية','home'],['run','الفحص والإصلاح','run'],['results','النتائج','results'],['measure','القياسات','wave'],['log','السجل','log'],['history','التراجع والنسخ','undo'],['perms','الأذونات','shield'],['settings','الثيمات والإعدادات','palette']];
+const TITLES={home:'لوحة التحكم',run:'الفحص والإصلاح',results:'النتائج',measure:'القياسات: قبل وبعد',log:'سجل العمليات',history:'التراجع والنسخ الاحتياطية',perms:'الأذونات',settings:'الثيمات والإعدادات'};
+
+function go(v){app.view=v;document.getElementById('side').classList.remove('show');render();window.scrollTo({top:0});}
+function toggleMenu(){document.getElementById('side').classList.toggle('show')}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+
+// --------------------------------------------------------------- themes
+const THEMES=[['midnight','ليلي','#0b1020','#141c36','#4f8cff'],['light','فاتح','#f3f5fa','#ffffff','#2563eb'],['studio','استوديو','#110b1c','#1d1430','#a78bfa'],['emerald','زمردي','#07130f','#0f221b','#34d399'],['sunset','غروب','#160d09','#241610','#fb923c']];
+function setTheme(t){localStorage.setItem('ar.theme',t);const r=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'midnight'):t;document.documentElement.dataset.theme=r;render();}
+function cycleTheme(){const cur=localStorage.getItem('ar.theme')||'midnight';const ks=THEMES.map(x=>x[0]);setTheme(ks[(ks.indexOf(cur)+1)%ks.length]);toast('الثيم: '+THEMES.find(x=>x[0]===(localStorage.getItem('ar.theme')))[1]);}
+function setFont(f){if(f==='large'){document.documentElement.dataset.font='large'}else{delete document.documentElement.dataset.font}localStorage.setItem('ar.font',f);render();}
+
+// ================================================================ render
+function render(){
+  renderChrome();
+  const v=document.getElementById('view');
+  v.innerHTML=({home:vHome,run:vRun,results:vResults,measure:vMeasure,log:vLog,history:vHistory,perms:vPerms,settings:vSettings}[app.view])();
+  if(app.view==='log'){const l=v.querySelector('.log');if(l)l.scrollTop=l.scrollHeight;}
+  bindTips();
+}
+function running(){const p=app.prog;return p&&(p.Busy||p.Phase==='review')}
+function renderChrome(){
+  document.getElementById('title').textContent=TITLES[app.view];
+  document.getElementById('nav').innerHTML=NAV.map(([k,t,i])=>`<button class="nav ${app.view===k?'on':''}" onclick="go('${k}')">${ic(i)}<span>${t}</span>${k==='run'&&app.prog&&app.prog.Busy?'<span class="dot"></span>':''}</button>`).join('');
+  const s=app.state, p=app.prog;
+  const ph=p?p.Phase:'idle';
+  const sc=document.getElementById('statusChip');
+  sc.className='chip '+(p&&p.Busy?'run':ph==='review'?'warn':'ok');sc.innerHTML=`<i></i>${PHASE_TEXT[ph]||ph}`;
+  const ac=document.getElementById('adminChip');
+  if(s){ac.className='chip '+(s.IsAdmin?'ok':'warn');ac.innerHTML=`<i></i>${s.IsAdmin?'صلاحيات مدير':'مستخدم عادي'}`;}
+  document.getElementById('demoBar').innerHTML=!LIVE?`<div class="demo">${ic('play',18)}<div><b>وضع العرض التجريبي</b>: هاي نفس واجهة البرنامج، بس شغّالة على جهاز ويندوز محاكى حتى تجرّبها من هنا. على حاسبتك تفحص وتصلّح الصوت الحقيقي.</div></div>`:'';
+  if(s){
+    const ins=s.Devices.filter(d=>d.Flow==='Capture').length, outs=s.Devices.filter(d=>d.Flow==='Render').length;
+    document.getElementById('sidecard').innerHTML=`<div><span>الجهاز</span><b class="ltr">${esc(s.Computer)}</b></div><div><span>مايكات / سماعات</span><b>${ins} / ${outs}</b></div><div><span>OBS</span><b>${s.Obs?(s.Obs.Running?'مفتوح':'موجود'):'غير موجود'}</b></div><div><span>الثيم</span><b>${(THEMES.find(x=>x[0]===(localStorage.getItem('ar.theme')||'midnight'))||['','تلقائي'])[1]}</b></div>`;
+  }
+}
+
+// --------------------------------------------------------------- pieces
+function ring(score,size=170,label='صحة الصوت'){
+  const r=(size-18)/2,c=2*Math.PI*r,val=score==null?0:score;
+  const col=score==null?'var(--ink3)':val>=85?'var(--good)':val>=60?'var(--warn)':'var(--crit)';
+  return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-val/100)}" style="transition:stroke-dashoffset 1s"/></svg><div class="v"><div><b>${score==null?'—':score}</b><br><span>${label}</span></div></div></div>`;
+}
+const prTag=p=>`<span class="pr" style="--pc:${PRI[p].c}"><i></i>${PRI[p].ar}</span>`;
+const stTag=s=>{const x=STATUS[s];return x?`<span class="stat ${x.k}">${ic(x.i,13)}${x.ar}</span>`:''};
+function issueCard(it,opt={}){
+  const id=esc(it.Id);
+  const facts=[['السبب الجذري',it.RootCause,1],['الإصلاح المقترح',it.HasFix?it.Repair:'ما ينصلّح تلقائياً',it.HasFix],['التحسّن المتوقع',it.Improvement,1],['المخاطر',it.HasFix?it.Risks:'',1],['خطوات يدوية',it.ManualSteps,1],['يحتاج إذن',it.PermissionTitle||(it.Permission?(PERM_AR[it.Permission]||[it.Permission])[0]:''),0],['الهدف',it.Target,1]].filter(f=>f[1]);
+  let right='';
+  if(opt.review){
+    if(it.HasFix){right=`<label class="switch" onclick="event.stopPropagation()"><input type="checkbox" ${app.approve[it.Id]?'checked':''} onchange="app.approve['${id.replace(/'/g,"\\'")}']=this.checked;updateApplyBar()"><span>${app.approve[it.Id]?'موافق':'موافقة'}</span></label>`}
+    else right=`<span class="badge">يدوي</span>`;
+  } else if(it.FinalStatus){right=stTag(it.FinalStatus)}
+  else right=it.HasFix?`<span class="badge acc">قابل للإصلاح</span>`:`<span class="badge">يدوي</span>`;
+  const next=it.FinalStatus&&it.FinalStatus!=='FIXED'?`<div class="next"><b>الخطوة الجاية:</b> <span class="ltr">${esc(it.FinalNote)}</span></div>`:'';
+  const act=it.Action&&it.Action!=='NotAttempted'&&!opt.review?`<span class="tiny muted"> · ${ACTION[it.Action]||it.Action}</span>`:'';
+  const admin=it.NeedsAdmin||['ModifySystemAudioSettings','RestartAudioServices','ResetAudioDevices','CreateRestorePoint'].includes(it.Permission);
+  return `<div class="issue" style="--pc:${PRI[it.Priority].c}" data-id="${id}">
+    <div class="hd" onclick="this.parentNode.classList.toggle('open')">
+      ${prTag(it.Priority)}
+      <div class="tt"><b>${esc(arTitle(it))}</b><span>${CAT[it.Category]||esc(it.Category)}${admin&&it.HasFix?' · <span class="admin">مدير</span>':''}${!it.AutoSafe&&it.HasFix?' · يحتاج مراجعتك':''}${act}</span></div>
+      ${right}<span class="chev">${ic('chev',18)}</span>
+    </div>
+    <div class="bd"><div class="tiny muted ltr" style="text-align:left;margin-bottom:6px">${esc(it.Title)}</div>
+      <dl class="facts">${facts.map(f=>`<dt>${f[0]}</dt><dd class="${f[2]?'en':''}">${esc(f[1])}</dd>`).join('')}</dl>${next}</div>
+  </div>`;
+}
+
+// ================================================================ views
+function vHome(){
+  const s=app.state;if(!s)return '<div class="empty"><div class="spinner" style="margin:auto"></div></div>';
+  const res=app.lastResult;const score=res?res.ScoreAfter:null;
+  const caps=s.Devices.filter(d=>d.Flow==='Capture'),rens=s.Devices.filter(d=>d.Flow==='Render');
+  const devRow=d=>`<div class="dev">${ic(d.Flow==='Capture'?'mic':'spk',18)}<span class="nm ltr" style="text-align:right">${esc(d.Name)}</span>${d.Default?'<span class="badge acc">افتراضي</span>':''}<span class="badge ltr">${d.SampleRate?d.SampleRate/1000+' kHz':'—'}</span></div>`;
+  const busy=s.Busy||(app.prog&&app.prog.Busy);
+  return `
+  <div class="card hero">
+    ${ring(score)}
+    <div>
+      <h2 style="font-size:1.35rem">${score==null?'خلّي نفحص صوتك':score>=85?'صوتك بحالة ممتازة':score>=60?'صوتك يحتاج شوية ترتيب':'صوتك يحتاج إصلاح'}</h2>
+      <p class="muted" style="margin:6px 0 14px">${res?`آخر فحص: ${res.ScanOnly?'فحص فقط':'فحص وإصلاح'} · قبل ${res.ScoreBefore} ← بعد ${res.ScoreAfter}`:'البرنامج يفحص ويندوز وOBS، يقيس المايك والسماعات، يصلّح الأخطر أولاً، يتأكد من كل إصلاح، ويرجّع أي تغيير يخرّب.'}</p>
+      ${busy?`<button class="btn pri" onclick="go('run')">${ic('run',18)} متابعة العملية الجارية</button>`:''}
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>${ic('bolt',18)} ابدأ</h3>
+    <div class="modes">
+      <button class="mode" ${busy?'disabled':''} onclick="begin('Auto')"><span class="tag">موصى به</span><span class="ic">${ic('bolt',22)}</span><b>إصلاح تلقائي كامل</b><p>يفحص ويصلّح كل اللي ينصلّح بأمان، ويتحقق بعد كل إصلاح.</p></button>
+      <button class="mode" ${busy?'disabled':''} onclick="begin('Manual')"><span class="ic">${ic('hand',22)}</span><b>فحص وإصلاح يدوي</b><p>تشوف كل مشكلة بسببها ومخاطرها، وتوافق أو ترفض كل إصلاح.</p></button>
+      <button class="mode" ${busy?'disabled':''} onclick="begin('Scan')"><span class="ic">${ic('search',22)}</span><b>فحص فقط</b><p>تشخيص وقياس كامل بدون أي تغيير على جهازك.</p></button>
+    </div>
+    <div class="opts">
+      <label class="switch"><input type="checkbox" ${app.opts.voice?'checked':''} onchange="setOpt('voice',this.checked)">اختبار صوتي (تحچي 6 ثواني)</label>
+      <label class="switch"><input type="checkbox" ${app.opts.tones?'checked':''} onchange="setOpt('tones',this.checked)">نغمات اختبار للسماعات</label>
+      <label class="switch"><input type="checkbox" ${app.opts.restorePoint?'checked':''} onchange="setOpt('restorePoint',this.checked)">نقطة استعادة للنظام</label>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>${ic('mic',18)} أجهزة الإدخال</h3>${caps.map(devRow).join('')||'<p class="muted">ماكو مايك شغّال</p>'}</div>
+    <div class="card"><h3>${ic('spk',18)} أجهزة الإخراج</h3>${rens.map(devRow).join('')||'<p class="muted">ماكو سماعة شغّالة</p>'}</div>
+    <div class="card"><h3>${ic('obs',18)} OBS والنظام</h3>
+      <div class="kv"><span>OBS</span><span>${s.Obs?(s.Obs.Running?'<span class="badge" style="color:var(--warn)">مفتوح: سدّه قبل الإصلاح</span>':'<span class="badge acc">موجود ومسدود</span>'):'غير مثبّت'}</span>
+      ${s.Obs?`<span>البروفايل</span><span class="ltr tiny" style="text-align:right;word-break:break-all">${esc((s.Obs.Profile||'').split(/[\\/]/).slice(-2).join('\\'))}</span><span>المشاهد</span><span class="ltr tiny" style="text-align:right">${esc((s.Obs.Collection||'').split(/[\\/]/).pop())}</span>`:''}
+      <span>الصلاحيات</span><span>${s.IsAdmin?'مدير':'مستخدم عادي'}</span><span>ffmpeg</span><span>${s.Ffmpeg?'موجود (قياس LUFS إضافي)':'غير موجود (يستخدم المقياس الداخلي)'}</span>
+      <span>جلسات سابقة</span><span>${s.Sessions.length}</span></div>
+    </div>
+  </div>`;
+}
+function setOpt(k,v){app.opts[k]=v;localStorage.setItem('ar.opts',JSON.stringify(app.opts));}
+
+function stepperHtml(ph){
+  const order=PHASES.map(p=>p[0]);let idx=order.indexOf(ph==='review'?'analyzing':ph==='starting'?'scanning':ph);
+  if(ph==='review')idx=4;
+  return `<div class="stepper">${PHASES.map(([k,t],i)=>{const cls=ph==='done'||i<idx?'done':i===idx&&ph!=='review'?'now':i===idx&&ph==='review'?'now':'';return `<div class="step ${cls}"><i>${cls==='done'?'✓':i+1}</i><span>${t}</span></div>`}).join('')}</div>`;
+}
+function vRun(){
+  const p=app.prog;
+  if(!p||(p.Phase==='idle'&&!p.Busy))return `<div class="card empty">${ic('run',42)}<h3 style="justify-content:center">ماكو عملية شغّالة</h3><p>ارجع للرئيسية واختار نوع الفحص.</p><button class="btn pri" onclick="go('home')">الرئيسية</button></div>`;
+  const ph=p.Phase;
+  let main='';
+  if(ph==='review'){
+    const items=(p.Issues||[]).slice().sort((a,b)=>PRI_ORDER.indexOf(a.Priority)-PRI_ORDER.indexOf(b.Priority));
+    main=`<div class="card"><h3>${ic('hand',18)} راجع المشاكل ووافق على الإصلاحات</h3><p class="muted small" style="margin-top:-6px">الإصلاحات الآمنة مفعّلة مسبقاً. افتح أي بطاقة حتى تشوف السبب والمخاطر. المشاكل اللي تحتاج تدخّل يدوي مكتوب بيها شنو تسوي.</p>
+      ${filtersHtml(items)}<div id="ilist">${filterItems(items).map(i=>issueCard(i,{review:true})).join('')}</div>
+      <div class="sticky"><div><b id="applyCount"></b><div class="tiny muted">الأولوية: الحرج أولاً. كل إصلاح ينفحص بعده ويرجع تلقائياً إذا خرّب.</div></div><div class="sp"></div>
+      <button class="btn" onclick="setAll(false)">إلغاء الكل</button><button class="btn" onclick="setAll(true)">تحديد الآمن</button><button class="btn pri" onclick="applyRepairs()">${ic('check',18)} تطبيق الإصلاحات</button></div></div>`;
+  } else if(ph==='done'){
+    main=`<div class="card" style="text-align:center;padding:34px">${ring(p.Result?p.Result.ScoreAfter:null,150,'بعد')}<h2 style="margin-top:12px">اكتملت العملية</h2><p class="muted">${p.Result&&!p.Result.ScanOnly?`تم إصلاح ${p.Result.Counts['FIXED']} مشكلة`:'تم الفحص بدون تغييرات'}</p><button class="btn pri" onclick="go('results')">${ic('results',18)} عرض النتائج</button></div>`;
+  } else if(ph==='error'){
+    main=`<div class="card"><h3 style="color:var(--crit)">${ic('x',18)} صار خطأ</h3><p class="ltr" style="text-align:left">${esc(p.Error)}</p><p class="muted">أي تغيير صار محفوظ بالسجل وتكدر ترجعه من صفحة التراجع.</p><button class="btn" onclick="go('history')">التراجع</button></div>`;
+  } else {
+    const evs=compactEvents();
+    main=`<div class="card"><div class="now-line"><span class="spinner"></span>${PHASE_TEXT[ph]||ph}</div><p class="muted small" style="margin:0 0 14px">${ph==='repairing'?'يبدأ بالأخطر. بعد كل إصلاح يعيد الفحص، وإذا الإصلاح خرّب شي يرجعه تلقائياً.':ph==='measuring'?'يسجّل عينة قصيرة من كل مايك ويشغّل نغمة هادئة على كل سماعة.':'لحظات...'}</p>
+      ${evs.length?`<div class="timeline">${evs.map(tlRow).join('')}</div>`:''}</div>`;
+  }
+  return `${stepperHtml(ph)}${main}
+   <div class="card" style="margin-top:16px"><h3>${ic('log',18)} السجل المباشر</h3><div class="log">${logHtml(app.log.slice(-60))}</div></div>`;
+}
+function compactEvents(){const m=new Map();app.events.forEach(e=>m.set(e.Id,e));return [...m.values()];}
+function tlRow(e){
+  const map={repairing:['var(--acc)','…','يصلّح'],fixed:['var(--good)','✓','تم والتحقق'],applied:['var(--good)','✓','تطبّق (يتحقق بالاختبار النهائي)'],improved:['var(--warn)','↗','تحسّن'],notverified:['var(--warn)','!','تطبّق والمشكلة باقية'],reverted:['var(--serious)','↺','رجع تلقائياً'],failed:['var(--crit)','✕','فشل']};
+  const [c,s,t]=map[e.State]||['var(--ink3)','•',e.State];
+  const it={Id:e.Id,Title:e.Title,Target:''};
+  return `<div class="tl"><span class="st" style="background:${c}">${e.State==='repairing'?'<span class="spinner" style="width:16px;height:16px;border-width:2px;border-top-color:#fff"></span>':s}</span><div><div class="t">${esc(arTitle(it))}</div><div class="n">${t}${e.Note?' · <span class="ltr">'+esc(e.Note)+'</span>':''} · <span class="ltr">${e.Time}</span></div></div></div>`;
+}
+function logHtml(lines){return lines.map(l=>`<span class="${l.Level}">${esc(l.Time)} [${l.Level}] ${esc(l.Text)}</span>`).join('\n')}
+
+function filtersHtml(items){
+  const n=k=>items.filter(i=>k==='ALL'||i.Priority===k).length;
+  return `<div class="filters">${['ALL',...PRI_ORDER].map(k=>`<button class="fchip ${app.filter===k?'on':''}" onclick="app.filter='${k}';render()">${k==='ALL'?'الكل':`<i style="background:${PRI[k].c}"></i>${PRI[k].ar}`} <span class="muted">${n(k)}</span></button>`).join('')}</div>`;
+}
+const filterItems=items=>items.filter(i=>app.filter==='ALL'||i.Priority===app.filter);
+function setAll(v){(app.prog.Issues||[]).forEach(i=>{if(i.HasFix)app.approve[i.Id]=v&&i.AutoSafe});render();}
+function updateApplyBar(){const n=Object.values(app.approve).filter(Boolean).length;const e=document.getElementById('applyCount');if(e)e.textContent=`${n} إصلاح مختار`;document.querySelectorAll('.issue .switch span').forEach(s=>{const c=s.previousElementSibling;s.textContent=c.checked?'موافق':'موافقة'});}
+
+function vResults(){
+  const r=app.lastResult;
+  if(!r)return `<div class="card empty">${ic('results',42)}<h3 style="justify-content:center">ماكو نتائج بعد</h3><p>سوّي فحص حتى تطلع النتائج هنا.</p><button class="btn pri" onclick="go('home')">ابدأ فحص</button></div>`;
+  const items=r.Items||[];
+  const c=r.Counts||{};
+  const tiles=r.ScanOnly?`
+    <div class="tile"><div class="lb">صحة الصوت</div><div class="num">${r.ScoreBefore}</div><div class="sub">من 100</div></div>
+    ${PRI_ORDER.slice(0,3).map(p=>`<div class="tile"><div class="lb">${prTag(p)}</div><div class="num">${items.filter(i=>i.Priority===p).length}</div><div class="sub">مشكلة</div></div>`).join('')}`:`
+    <div class="tile"><div class="lb">صحة الصوت</div><div class="score-pair"><div class="num" style="color:var(--ink2)">${r.ScoreBefore}</div><span class="arrow">←</span><div class="num">${r.ScoreAfter}</div></div><div class="sub">قبل ← بعد</div></div>
+    <div class="tile"><div class="lb">${stTag('FIXED')}</div><div class="num">${c['FIXED']||0}</div><div class="sub">انصلحت وتأكدنا منها</div></div>
+    <div class="tile"><div class="lb">${stTag('PARTIALLY FIXED')}</div><div class="num">${c['PARTIALLY FIXED']||0}</div><div class="sub">تحسّنت وتحتاج خطوة بعد</div></div>
+    <div class="tile"><div class="lb">${stTag('UNRESOLVED')}</div><div class="num">${c['UNRESOLVED']||0}</div><div class="sub">تحتاج صلاحية أو تدخّل يدوي</div></div>`;
+  const groups=r.ScanOnly?[['ALL','المشاكل المكتشفة',items]]:[['UNRESOLVED','تحتاج انتباهك',items.filter(i=>i.FinalStatus==='UNRESOLVED')],['PARTIALLY FIXED','تحسّنت جزئياً',items.filter(i=>i.FinalStatus==='PARTIALLY FIXED')],['FIXED','انصلحت',items.filter(i=>i.FinalStatus==='FIXED')]];
+  const needAdmin=items.some(i=>i.Action==='NeedsPermission');
+  return `
+  <div class="tiles">${tiles}</div>
+  ${needAdmin?`<div class="elev" style="margin-top:16px">${ic('shield',20)}<div style="flex:1">بعض الإصلاحات تحتاج صلاحيات مدير. شغّل البرنامج كمدير وعيد الإصلاح حتى تنحل.</div><button class="btn sm pri" onclick="go('perms')">الأذونات</button></div>`:''}
+  <div class="grid g2" style="margin-top:16px;grid-template-columns:1.35fr 1fr">
+    <div class="card">${groups.filter(g=>g[2].length).map(([k,t,list])=>`<h3>${t} <span class="badge">${list.length}</span></h3>${list.map(i=>issueCard(i)).join('')}<div style="height:14px"></div>`).join('')}</div>
+    <div>
+      <div class="card"><h3>${ic('wave',18)} أهم القياسات</h3>${bulletChart(r,true)}<button class="btn sm" style="margin-top:10px" onclick="go('measure')">كل القياسات</button></div>
+      <div class="card" style="margin-top:16px"><h3>${ic('file',18)} التقرير والنسخة الاحتياطية</h3>
+        <p class="muted small">الجلسة <span class="ltr">${esc(r.SessionId)}</span>${r.Journal&&r.Journal.length?` · ${r.Journal.length} تغيير محفوظ`:''}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${r.Report?`<button class="btn sm" onclick="openThing('report','${esc(r.SessionId)}')">${ic('file',16)} فتح التقرير</button><button class="btn sm" onclick="openThing('backup','${esc(r.SessionId)}')">${ic('folder',16)} مجلد النسخة</button>`:''}
+        ${r.Journal&&r.Journal.length?`<button class="btn sm danger" onclick="confirmRollback('${esc(r.SessionId)}')">${ic('undo',16)} تراجع عن كل التغييرات</button>`:''}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ------------------------------------------------------- bullet chart
+const METRICS=[
+  ['TruePeakDbfs','أعلى ذروة (True Peak)','dBTP · كلما أوطى من −1 أحسن',-30,3,[-30,-1],'voice'],
+  ['ActiveLevelDbfs','مستوى الصوت وقت الكلام','dBFS · المثالي بين −24 و −12',-60,0,[-24,-12],'voice'],
+  ['LoudnessLufs','الجهارة (Loudness)','LUFS · لعينة صوت خام',-50,0,[-24,-16],'voice'],
+  ['NoiseFloorDbfs','ضوضاء الخلفية','dBFS · كلما أوطى أحسن',-90,-20,[-90,-55],'voice'],
+  ['ClipPct','نسبة التشوّه (Clipping)','% من العينات · المثالي 0',0,0.3,[0,0.001],'voice'],
+  ['Dropouts','الانقطاعات','عدد · المثالي 0',0,5,[0,0.1],'voice'],
+];
+function pick(m,src){if(!m)return null;const s=src==='voice'?(m.Speech&&m.Speech.Stats)||(m.Inputs&&m.Inputs[0]&&m.Inputs[0].Stats):null;return s;}
+function fmt(k,v){if(v==null||isNaN(v))return '—';if(k==='ClipPct')return v.toFixed(3)+'%';if(k==='Dropouts')return String(v);if(v<=-119)return 'صمت';return v.toFixed(1);}
+function bulletChart(r,compact){
+  const b=pick(r.Baseline,'voice'),f=pick(r.Final,'voice');
+  if(!b)return '<p class="muted">ماكو قياسات (اختبار الصوت كان مطفي أو ما عندك إذن تسجيل).</p>';
+  const rows=(compact?METRICS.slice(0,4):METRICS).map(([k,t,u,lo,hi,zone])=>{
+    const pos=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+    const bv=b[k],fv=f?f[k]:null;
+    const bp=pos(bv),fp=fv==null?null:pos(fv);
+    const ln=fp==null?'':`<div class="ln" style="left:${Math.min(bp,fp)}%;width:${Math.abs(fp-bp)}%;background:linear-gradient(90deg,var(--before),var(--after))"></div>`;
+    return `<div class="brow"><div class="lbl"><b>${t}</b><span>${u}</span></div>
+      <div class="track"><div class="base"></div><div class="zone" style="left:${pos(zone[0])}%;width:${Math.max(1.5,pos(zone[1])-pos(zone[0]))}%"></div>${ln}
+        <div class="mk" style="left:${bp}%;background:var(--before)" data-tip="قبل: ${fmt(k,bv)}"></div>
+        ${fp==null?'':`<div class="mk" style="left:${fp}%;background:var(--after)" data-tip="بعد: ${fmt(k,fv)}"></div>`}
+        <div class="ticks"><span>${lo}</span><span>${hi}</span></div></div>
+      <div class="vals"><span style="color:var(--ink2)">${fmt(k,bv)}</span>${fv==null?'':` → <b>${fmt(k,fv)}</b>`}</div></div>`;
+  }).join('');
+  return `<div class="legend"><span><i style="background:var(--before)"></i>قبل</span>${f?'<span><i style="background:var(--after)"></i>بعد</span>':''}<span><i class="band"></i>النطاق المثالي</span></div><div class="bullets">${rows}</div>`;
+}
+function vMeasure(){
+  const r=app.lastResult;
+  if(!r)return `<div class="card empty">${ic('wave',42)}<h3 style="justify-content:center">ماكو قياسات بعد</h3><button class="btn pri" onclick="go('home')">ابدأ فحص</button></div>`;
+  const rowsIn=(m,lbl)=>m?(m.Inputs||[]).map(x=>`<tr><td>${lbl}</td><td class="ltr" style="text-align:right">${esc(x.Name)}</td>${x.Stats?`<td class="n">${fmt('',x.Stats.PeakDbfs)}</td><td class="n">${fmt('',x.Stats.NoiseFloorDbfs)}</td><td class="n">${x.Stats.Dropouts}</td><td class="n">${x.Stats.DigitalSilence?'صمت تام':'إشارة'}</td>`:`<td colspan="4">${esc(x.Error)}</td>`}</tr>`).join(''):'';
+  const outs=m=>m?(m.Outputs||[]).map(o=>`<div class="dev">${ic('spk',18)}<span class="nm ltr" style="text-align:right">${esc(o.Name)}</span><span class="stat ${o.Error==='ok'?'f':'u'}">${o.Error==='ok'?'اشتغلت':esc(o.Error)}</span></div>`).join(''):'';
+  return `
+  <div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0;flex:1">${ic('mic',18)} اختبار الصوت: قبل وبعد</h3><label class="switch"><input type="checkbox" ${app.tableView?'checked':''} onchange="app.tableView=this.checked;render()">عرض كجدول</label></div>
+  ${app.tableView?measureTable(r):bulletChart(r,false)}</div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>${ic('mic',18)} كل أجهزة الإدخال (غرفة هادئة)</h3><div style="overflow:auto"><table class="t"><tr><th>متى</th><th>الجهاز</th><th>الذروة</th><th>الضوضاء</th><th>انقطاعات</th><th>الإشارة</th></tr>${rowsIn(r.Baseline,'قبل')}${rowsIn(r.Final,'بعد')}</table></div></div>
+    <div class="card"><h3>${ic('spk',18)} اختبار أجهزة الإخراج</h3>${outs(r.Final||r.Baseline)}</div>
+  </div>`;
+}
+function measureTable(r){
+  const b=pick(r.Baseline,'voice'),f=pick(r.Final,'voice');if(!b)return '<p class="muted">ماكو قياسات.</p>';
+  return `<table class="t"><tr><th>القياس</th><th>قبل</th><th>بعد</th><th>المثالي</th></tr>${METRICS.map(([k,t,u,lo,hi,z])=>`<tr><td>${t}<div class="tiny muted">${u}</div></td><td class="n">${fmt(k,b[k])}</td><td class="n">${f?fmt(k,f[k]):'—'}</td><td class="n">${k==='ClipPct'||k==='Dropouts'?'0':z[0]<=-89?'≤ '+z[1]:z[0]+' … '+z[1]}</td></tr>`).join('')}</table>`;
+}
+
+function vLog(){return `<div class="card"><h3>${ic('log',18)} سجل الجلسة الحالية</h3>${app.log.length?`<div class="log" style="max-height:70vh">${logHtml(app.log)}</div>`:'<p class="muted">السجل فارغ. ابدأ فحص حتى تشوف كل خطوة هنا.</p>'}</div>`}
+
+function vHistory(){
+  const ss=(app.state&&app.state.Sessions)||[];
+  if(!ss.length)return `<div class="card empty">${ic('undo',42)}<h3 style="justify-content:center">ماكو تغييرات محفوظة</h3><p>كل إصلاح يسوّيه البرنامج ينحفظ هنا مع نسخة احتياطية، وتكدر ترجعه بضغطة.</p></div>`;
+  return ss.map(s=>{const active=s.Changes.filter(c=>!c.Reverted).length;return `<div class="card" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0;flex:1">${ic('folder',18)} جلسة <span class="ltr">${esc(s.Id)}</span> <span class="badge">${s.Changes.length} تغيير</span>${active?'':'<span class="badge">كلها مرجوعة</span>'}</h3>
+      ${s.HasReport?`<button class="btn sm" onclick="openThing('report','${esc(s.Id)}')">${ic('file',16)} التقرير</button>`:''}
+      ${active?`<button class="btn sm danger" onclick="confirmRollback('${esc(s.Id)}')">${ic('undo',16)} تراجع عن الكل</button>`:''}</div>
+    <div style="margin-top:10px">${s.Changes.map(c=>`<div class="dev"><span class="stat ${c.Reverted?'u':'f'}">${c.Reverted?'مرجوع':'مطبّق'}</span><span class="nm">${esc(arTitle({Id:c.IssueId,Title:c.Title,Target:''}))}</span><span class="tiny muted ltr">${esc((c.Time||'').replace('T',' '))}</span>${c.Reverted?'':`<button class="btn sm" onclick="doRollback('${esc(s.Id)}','${esc(c.IssueId).replace(/'/g,"\\'")}')">${ic('undo',14)} تراجع</button>`}</div>`).join('')}</div></div>`}).join('');
+}
+
+function vPerms(){
+  const s=app.state;if(!s)return '';
+  return `<div class="card"><h3>${ic('shield',18)} الأذونات</h3><p class="muted small" style="margin-top:-6px">موافقتك تنحفظ 30 يوم. أذونات المدير تشتغل بس إذا البرنامج مفتوح كمدير؛ البرنامج ما يتجاوز حماية ويندوز (UAC) أبداً.</p>
+  ${permList(s.Permissions,true)}
+  ${!s.IsAdmin?`<div class="elev">${ic('shield',20)}<div style="flex:1">البرنامج شغّال بصلاحيات مستخدم عادي. إصلاحات النظام تحتاج تشغيل كمدير، وويندوز راح يطلب موافقتك.</div><button class="btn sm pri" onclick="elevate()">تشغيل كمدير</button></div>`:''}</div>`;
+}
+function permList(perms,live){
+  return perms.map(p=>{const ar=PERM_AR[p.Key]||[p.Title,''];return `<div class="perm"><div class="pt"><b>${ar[0]}${p.Admin?'<span class="admin">يحتاج مدير · UAC</span>':''}${live&&p.Approved&&!p.Effective?'<span class="badge">موافق، بانتظار التشغيل كمدير</span>':''}</b><p>${ar[1]}</p><div class="en">${esc(p.Title)}</div></div>
+    <label class="switch"><input type="checkbox" data-perm="${p.Key}" ${p.Approved?'checked':''} ${live?`onchange="togglePerm('${p.Key}',this.checked)"`:''}></label></div>`}).join('');
+}
+async function togglePerm(k,v){app.state=await api.permissions(v?[k]:[],v?[]:[k]);render();}
+
+function vSettings(){
+  const cur=localStorage.getItem('ar.theme')||'midnight';
+  return `<div class="card"><h3>${ic('palette',18)} الثيم</h3><div class="themes">
+   ${THEMES.map(([k,n,bg,pn,ac])=>`<button class="th ${cur===k?'on':''}" onclick="setTheme('${k}')"><div class="pv" style="background:${bg}"><div style="background:${pn}"></div><div><i style="background:${ac};width:60%"></i><i style="background:${pn};width:85%"></i><i style="background:${pn};width:45%"></i></div></div><b>${n}</b></button>`).join('')}
+   <button class="th ${cur==='auto'?'on':''}" onclick="setTheme('auto')"><div class="pv" style="background:linear-gradient(90deg,#f3f5fa 50%,#0b1020 50%)"><div style="background:transparent"></div><div><i style="background:#2563eb;width:60%"></i><i style="background:#4f8cff;width:85%"></i></div></div><b>تلقائي (حسب ويندوز)</b></button></div></div>
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><h3>حجم الخط</h3><div style="display:flex;gap:8px"><button class="btn ${document.documentElement.dataset.font!=='large'?'pri':''}" onclick="setFont('normal')">عادي</button><button class="btn ${document.documentElement.dataset.font==='large'?'pri':''}" onclick="setFont('large')">كبير</button></div></div>
+   <div class="card"><h3>الفحص الافتراضي</h3><div style="display:grid;gap:10px">
+     <label class="switch"><input type="checkbox" ${app.opts.voice?'checked':''} onchange="setOpt('voice',this.checked)">اختبار صوتي</label>
+     <label class="switch"><input type="checkbox" ${app.opts.tones?'checked':''} onchange="setOpt('tones',this.checked)">نغمات اختبار للسماعات</label>
+     <label class="switch"><input type="checkbox" ${app.opts.restorePoint?'checked':''} onchange="setOpt('restorePoint',this.checked)">نقطة استعادة للنظام</label></div></div>
+  </div>
+  ${!LIVE?`<div class="card" style="margin-top:16px"><h3>وضع العرض</h3><p class="muted small">يمسح الأذونات والجلسات التجريبية ويرجّع العرض من البداية.</p><button class="btn" onclick="demoApi.reset()">إعادة ضبط العرض</button></div>`:''}`;
+}
+
+// ================================================================ actions
+function begin(mode){
+  app.pendingMode=mode;
+  const need=['ReadAudioConfig','MicrophoneCapture','PlaybackTest'].concat(mode==='Scan'?[]:['ModifyUserAudioSettings','ModifyObsConfig','ModifySystemAudioSettings','RestartAudioServices','ResetAudioDevices','CreateRestorePoint']);
+  const perms=app.state.Permissions.filter(p=>need.includes(p.Key));
+  const title={Auto:'إصلاح تلقائي كامل',Manual:'فحص وإصلاح يدوي',Scan:'فحص فقط'}[mode];
+  document.getElementById('modalRoot').innerHTML=`<div class="scrim" onclick="if(event.target===this)closeModal()"><div class="modal">
+    <h2>${ic('shield',22)} طلب الأذونات</h2><p class="muted">${title}: هاي الأذونات اللي يحتاجها البرنامج. ما يتغيّر أي شي قبل موافقتك، وكل تغيير ينحفظ وينرجع.</p>
+    ${permList(perms,false)}
+    <div id="elevNote"></div>
+    <div class="mfoot"><button class="btn pri" onclick="confirmPerms()">${ic('check',18)} موافقة والمتابعة</button><button class="btn" onclick="checkAllPerms(true)">تحديد الكل</button><button class="btn" onclick="closeModal()">إلغاء</button></div>
+  </div></div>`;
+  document.querySelectorAll('.modal input[data-perm]').forEach(i=>{if(!i.checked&&!app.state.Permissions.find(p=>p.Key===i.dataset.perm).Approved)i.checked=true;i.addEventListener('change',elevNote)});
+  elevNote();
+}
+function checkAllPerms(v){document.querySelectorAll('.modal input[data-perm]').forEach(i=>i.checked=v);elevNote();}
+function elevNote(){
+  const adminChecked=[...document.querySelectorAll('.modal input[data-perm]')].some(i=>i.checked&&app.state.Permissions.find(p=>p.Key===i.dataset.perm).Admin);
+  document.getElementById('elevNote').innerHTML=adminChecked&&!app.state.IsAdmin?`<div class="elev">${ic('shield',20)}<div style="flex:1">وافقت على أذونات مدير. ويندوز راح يطلب موافقتك (UAC) ويعيد فتح البرنامج كمدير. تكدر تكمّل بدونها، وإصلاحات النظام تطلع «غير محلول».</div></div>`:'';
+}
+function closeModal(){document.getElementById('modalRoot').innerHTML=''}
+async function confirmPerms(){
+  const boxes=[...document.querySelectorAll('.modal input[data-perm]')];
+  const grant=boxes.filter(b=>b.checked).map(b=>b.dataset.perm),revoke=boxes.filter(b=>!b.checked).map(b=>b.dataset.perm);
+  app.state=await api.permissions(grant,revoke);
+  if(!grant.includes('ReadAudioConfig')){closeModal();toast('بدون إذن القراءة ما نكدر نفحص');return;}
+  const wantsAdmin=grant.some(k=>app.state.Permissions.find(p=>p.Key===k).Admin);
+  if(wantsAdmin&&!app.state.IsAdmin){
+    document.querySelector('.modal .mfoot').innerHTML=`<button class="btn pri" onclick="elevate(true)">${ic('shield',18)} تشغيل كمدير (UAC)</button><button class="btn" onclick="startNow()">متابعة بدون مدير</button>`;
+    return;
+  }
+  startNow();
+}
+async function elevate(thenStart){
+  try{const r=await api.elevate();
+    if(!r.ok){toast('ويندوز ما وافق على صلاحيات المدير');return;}
+    if(LIVE&&!r.already){showWaitElevated(thenStart);return;}
+    app.state=await api.state();toast('صار البرنامج شغّال كمدير');if(thenStart)startNow();else render();
+  }catch(e){toast('تعذّر: '+e.message)}
+}
+function showWaitElevated(thenStart){
+  document.getElementById('modalRoot').innerHTML=`<div class="scrim"><div class="modal" style="text-align:center"><div class="spinner" style="margin:10px auto;width:34px;height:34px"></div><h2>وافق على نافذة ويندوز</h2><p class="muted">البرنامج ينفتح من جديد كمدير ويرجع لهنا.</p></div></div>`;
+  const t0=Date.now();const poll=async()=>{try{const s=await api.state();if(s.IsAdmin){app.state=s;closeModal();toast('صار البرنامج شغّال كمدير');if(thenStart)startNow();else render();return;}}catch(e){}if(Date.now()-t0<60000)setTimeout(poll,1000);else{closeModal();toast('ما رجع البرنامج كمدير؛ كمّل بصلاحيات عادية');}};setTimeout(poll,1500);
+}
+async function startNow(){
+  closeModal();
+  try{await api.start({mode:app.pendingMode,...app.opts});}catch(e){toast('في عملية شغّالة');return;}
+  app.log=[];app.events=[];app.logFrom=0;app.evFrom=0;app.approve={};app.filter='ALL';app.reviewInit=false;
+  go('run');poll();
+}
+async function applyRepairs(){
+  const ids=Object.keys(app.approve).filter(k=>app.approve[k]);
+  await api.apply(ids);app.prog.Phase='repairing';app.prog.Busy=true;render();poll();
+}
+function confirmRollback(sid){
+  document.getElementById('modalRoot').innerHTML=`<div class="scrim" onclick="if(event.target===this)closeModal()"><div class="modal"><h2>${ic('undo',22)} تراجع عن كل تغييرات الجلسة؟</h2><p class="muted">يرجّع كل إعداد غيّره البرنامج بهاي الجلسة لحالته الأصلية، من الأحدث للأقدم.</p><div class="mfoot"><button class="btn danger" onclick="doRollback('${sid}')">${ic('undo',18)} نعم، تراجع</button><button class="btn" onclick="closeModal()">إلغاء</button></div></div></div>`;
+}
+async function doRollback(sid,issue){
+  closeModal();const r=await api.rollback(sid,issue);if(r.state)app.state=r.state;else app.state=await api.state();
+  toast(r.ok?(r.lines.length?`تم التراجع عن ${r.lines.length} تغيير`:'ماكو شي يرجع'):'فشل التراجع: '+r.error);render();
+}
+async function openThing(what,sid){const r=await api.open(what,sid);if(r.demo)toast('على حاسبتك ينفتح الملف بالمفكرة أو المجلد بالمستكشف');}
+
+// ------------------------------------------------------------- polling
+let polling=false;
+async function poll(){
+  if(polling)return;polling=true;
+  try{
+    while(true){
+      const p=await api.progress(app.logFrom,app.evFrom);
+      app.log.push(...p.Log);app.logFrom=p.LogCount;app.events.push(...p.Events);app.evFrom=p.EventCount;
+      const phaseChanged=!app.prog||app.prog.Phase!==p.Phase;
+      app.prog=p;
+      if(p.Result)app.lastResult=p.Result;
+      if(p.Phase==='review'&&!app.reviewInit){app.reviewInit=true;(p.Issues||[]).forEach(i=>{if(i.HasFix&&i.AutoSafe)app.approve[i.Id]=true});}
+      renderVoice(p.Voice);
+      if(app.view==='run'){
+        if(phaseChanged||p.Events.length||p.Phase!=='review')renderRunLive(phaseChanged);
+      } else renderChrome();
+      if(!p.Busy){if(p.Phase==='done'){app.state=await api.state();if(app.view==='run'||app.view==='home')go('results');} if(p.Phase==='review'||p.Phase==='done'||p.Phase==='error')break;}
+      await new Promise(r=>setTimeout(r,p.Voice?250:700));
+    }
+  }catch(e){toast('انقطع الاتصال بالبرنامج')}
+  polling=false;render();if(app.view==='run')updateApplyBar();
+}
+function renderRunLive(full){
+  if(full||app.prog.Phase==='review'){render();updateApplyBar();return;}
+  // light update: keep scroll position of the page
+  const y=window.scrollY;render();window.scrollTo(0,y);
+  const l=document.querySelector('#view .log');if(l)l.scrollTop=l.scrollHeight;
+}
+function renderVoice(v){
+  const root=document.getElementById('modalRoot');
+  if(!v){if(root.querySelector('.voice'))root.innerHTML='';return;}
+  const left=Math.max(0,Math.ceil((new Date(v.Until)-Date.now())/1000));
+  const rec=v.Stage==='recording';
+  const html=`<div class="scrim"><div class="modal voice"><h2>${v.When==='baseline'?'اختبار الصوت الأول':'اختبار الصوت النهائي'}</h2>
+    <p class="muted">${rec?'احچي هسه بصوتك الطبيعي مثل ما تحچي بالبث، وضيف ضحكة أو كلمة عالية.':'استعد... راح يبدأ التسجيل بعد:'}</p>
+    <div class="mic ${rec?'rec':''}">${ic('mic',64)}</div><div class="count">${left}</div>
+    ${rec?`<div class="bars">${Array.from({length:14},(_,i)=>`<span style="animation-delay:${(i*0.09)%0.9}s"></span>`).join('')}</div>`:''}
+    <p class="tiny muted">${rec?'يسجّل... التسجيل يبقى على جهازك':'ثانية'}</p></div></div>`;
+  root.innerHTML=html;
+}
+
+// ------------------------------------------------------------- tooltip
+function bindTips(){
+  const tip=document.getElementById('tip');
+  document.querySelectorAll('[data-tip]').forEach(el=>{
+    el.onmouseenter=e=>{tip.textContent=el.dataset.tip;tip.classList.remove('hidden')};
+    el.onmousemove=e=>{tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'};
+    el.onmouseleave=()=>tip.classList.add('hidden');
+  });
+}
+
+// ================================================================ boot
+(async function boot(){
+  try{
+    app.state=await api.state();
+    const p=await api.progress(0,0);
+    if(p.Phase!=='idle'){app.prog=p;app.log=p.Log;app.logFrom=p.LogCount;app.events=p.Events;app.evFrom=p.EventCount;if(p.Result)app.lastResult=p.Result;if(p.Busy){app.view='run';poll();}}
+  }catch(e){document.getElementById('view').innerHTML=`<div class="card"><h3>ما كدرنا نتصل بمحرك البرنامج</h3><p class="muted">سدّ النافذة وشغّل البرنامج من جديد.</p></div>`;return;}
+  render();
+  if(LIVE)setInterval(async()=>{if(!polling){try{app.state=await api.state();if(app.view==='home'||app.view==='history')render();else renderChrome();}catch(e){}}},15000);
+})();
+</script>
+</body>
+</html>

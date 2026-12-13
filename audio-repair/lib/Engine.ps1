@@ -134,11 +134,13 @@ function Invoke-OneRepair {
     Invoke-Backup -Ctx $Ctx
     $capBefore = if ($Issue.AffectsCapture) { Measure-DefaultQuick -Ctx $Ctx } else { $null }
     Write-Log "Repairing: $($Issue.Title)" 'STEP'
+    Add-GuiEvent $Ctx $Issue.Id $Issue.Title 'repairing' ''
     try {
         $undo = & $Issue.Fix $Issue $Ctx
     } catch {
         $Tracked.Action = 'Failed'; $Tracked.ActionNote = $_.Exception.Message
         Write-Log "Repair failed: $($_.Exception.Message)" 'ERROR'
+        Add-GuiEvent $Ctx $Issue.Id $Issue.Title 'failed' $_.Exception.Message
         return @(Invoke-Scan -Ctx $Ctx)
     }
     if (-not $undo) { $undo = @{ Kind = 'none' } }
@@ -161,9 +163,11 @@ function Invoke-OneRepair {
             $Tracked.Action = 'Failed'; $Tracked.ActionNote = "$why; automatic revert failed: $($_.Exception.Message). Use -Mode Rollback."
             Write-Log $Tracked.ActionNote 'ERROR'
         }
+        Add-GuiEvent $Ctx $Issue.Id $Issue.Title $(if ($Tracked.Action -eq 'Reverted') { 'reverted' } else { 'failed' }) $Tracked.ActionNote
         return @(Invoke-Scan -Ctx $Ctx)
     }
     if ($Issue.VerifyBy -eq 'speech') {
+        Add-GuiEvent $Ctx $Issue.Id $Issue.Title 'applied' 'Verified in the final voice test.'
         $Tracked.Action = 'Applied'; $Tracked.ActionNote = 'Verified in the final voice test.'
         Write-Log 'Applied; will be verified by the final voice test.' 'OK'
         return $after
@@ -172,6 +176,7 @@ function Invoke-OneRepair {
     if (-not $still) { $Tracked.Action = 'Fixed'; Write-Log 'Verified: problem no longer detected.' 'OK' }
     elseif ($script:PriorityOrder[$still.Priority] -gt $script:PriorityOrder[$Issue.Priority]) { $Tracked.Action = 'Improved'; Write-Log "Improved: now $($still.Priority)." 'OK' }
     else { $Tracked.Action = 'NotVerified'; $Tracked.ActionNote = 'Change applied but the problem is still detected.'; Write-Log 'Change applied, but the problem is still detected.' 'WARN' }
+    Add-GuiEvent $Ctx $Issue.Id $Issue.Title $Tracked.Action.ToLowerInvariant() $Tracked.ActionNote
     $after
 }
 
@@ -194,7 +199,8 @@ function Invoke-RepairPass {
                 $major = @($Current | Where-Object { $_.Priority -in 'CRITICAL', 'HIGH' })
                 if ($major.Count -gt 0) { $t.Action = 'Deferred'; continue }
             }
-            if ($Ctx.ModeName -eq 'Manual') {
+            $gui = Test-GuiContext $Ctx
+            if ($Ctx.ModeName -eq 'Manual' -and -not $gui) {
                 $pending = @($Current | Where-Object { -not $attempted.ContainsKey($_.Id) }).Count
                 Show-IssueCard -Issue $issue -Index ($attempted.Count) -Total ($attempted.Count + $pending)
             }
@@ -204,7 +210,15 @@ function Invoke-RepairPass {
                 continue
             }
             if ($Ctx.ModeName -eq 'Auto' -and -not $issue.AutoSafe) { $t.Action = 'NeedsReview'; continue }
-            if ($Ctx.ModeName -eq 'Manual') {
+            if ($Ctx.ModeName -eq 'Manual' -and $gui) {
+                # Decisions come from the GUI review screen. Problems that only appeared during
+                # repairs were never shown to you, so they are not applied.
+                if (-not $Ctx.GuiApprovals.ContainsKey($issue.Id)) {
+                    $t.Action = 'Rejected'
+                    if (-not $Ctx.GuiReviewed.ContainsKey($issue.Id)) { $t.ActionNote = 'Appeared during repairs; not reviewed yet. Run again to review it.' }
+                    continue
+                }
+            } elseif ($Ctx.ModeName -eq 'Manual') {
                 $c = Read-Choice -Prompt '      (A)pprove, (R)eject, (S)kip remaining, (Q)uit repairs' -Choices @('A', 'R', 'S', 'Q') -Default 'R'
                 if ($c -eq 'R') { $t.Action = 'Rejected'; continue }
                 if ($c -eq 'S' -or $c -eq 'Q') {
@@ -214,7 +228,7 @@ function Invoke-RepairPass {
                 }
             }
             if ($issue.Permission -and -not (Test-Permission $Ctx $issue.Permission)) {
-                if ($Ctx.ModeName -eq 'Manual' -and -not $Ctx.Grants.ContainsKey($issue.Permission)) { [void](Request-Permissions -Ctx $Ctx -Keys @($issue.Permission)) }
+                if ($Ctx.ModeName -eq 'Manual' -and -not $gui -and -not $Ctx.Grants.ContainsKey($issue.Permission)) { [void](Request-Permissions -Ctx $Ctx -Keys @($issue.Permission)) }
                 if (-not (Test-Permission $Ctx $issue.Permission)) { $t.Action = 'NeedsPermission'; continue }
             }
             if ($issue.Category -like 'OBS*' -and (Test-ObsRunning)) {

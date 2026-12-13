@@ -13,10 +13,36 @@ Requirements: Windows 10 or 11, the built-in Windows PowerShell 5.1 (or PowerShe
 Nothing to install. If `ffmpeg` is on your PATH, loudness and true peak are also
 measured with ffmpeg's EBU R128 meter; without it, the tool's own BS.1770 meter is used.
 
-## Run it
+## Run it: the program window
 
-1. Copy the `audio-repair` folder to your PC.
-2. Double-click `Run-AudioRepair.cmd`, or in PowerShell:
+Copy the `audio-repair` folder to your PC and double-click **`Audio Repair.cmd`**. The program opens in its own window (Microsoft
+Edge app mode, no tabs or address bar); a minimized console runs the engine behind it.
+
+- **Home:** health score, the three modes (automatic, manual review, scan only) with
+  voice test / tones / restore point switches, your devices, OBS and system status.
+- **Scan & repair:** permission request, a step tracker, a live timeline of each repair
+  (repairing → verified, or reverted on regression), the live log, and a countdown when
+  it is time to speak for the voice test.
+- **Manual review:** every issue as a card (root cause, repair, expected improvement,
+  risks, priority, permission) with an approve switch. Apply runs only what you approved.
+- **Results:** fixed / partially fixed / unresolved with next steps, before and after
+  measurements (bullet chart or table), the report and the backup folder.
+- **Rollback:** every change of every session, undone one at a time or all at once.
+- **Permissions:** approve or revoke each permission; "Run as administrator" relaunches the
+  program through the normal Windows UAC prompt.
+- **Themes:** Midnight, Light, Studio, Emerald, Sunset, or follow Windows, plus a larger
+  text size. The choice is remembered.
+
+The window only talks to `http://localhost` with a random per-launch token, so other
+programs and web pages cannot drive it. Options: `-Port`, `-NoBrowser` (print the URL
+instead), `-DataRoot`.
+
+Opening `ui/index.html` directly in any browser (phone included) runs the same interface
+in **demo mode** on a simulated PC, so you can try every screen without touching anything.
+
+## The console version
+
+Double-click `Run-AudioRepair.cmd` for the text-mode version, or in PowerShell:
 
 ```powershell
 cd path\to\audio-repair
