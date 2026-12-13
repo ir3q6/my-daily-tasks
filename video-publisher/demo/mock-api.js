@@ -46,7 +46,7 @@ async function sha256(s) {
   return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 }
 async function pbkdf2(pass, saltHex) {
-  if (!crypto.subtle) throw new ApiError(500, { error: 'This browser blocks secure crypto here — open the page directly in Safari.' });
+  if (!crypto.subtle) throw new ApiError(500, { error: 'هذا المتصفح يمنع التشفير هنا — افتح الصفحة مباشرة من سفاري.' });
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
   const salt = Uint8Array.from(saltHex.match(/../g).map((h) => parseInt(h, 16)));
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 210000 }, key, 256));
@@ -82,21 +82,21 @@ function loginCopy() {
   const btn = document.querySelector('#loginForm button[type=submit]');
   if (!sub || !btn) return;
   if (!db.auth.hash) {
-    sub.textContent = 'First time here: choose a passcode (8+ characters). It is stored only on this device.';
-    btn.textContent = 'Set passcode & enter';
+    sub.textContent = 'أول مرة؟ اختار رمز سري (8 أحرف أو أكثر). ينحفظ على هذا الجهاز بس.';
+    btn.textContent = 'احفظ الرمز وادخل';
   } else {
-    sub.textContent = 'Private · single user · demo mode (nothing is posted)';
-    btn.textContent = 'Unlock';
+    sub.textContent = 'خاص · مستخدم واحد · وضع تجريبي (ما ينشر شي)';
+    btn.textContent = 'دخول';
   }
 }
 
 async function login({ passcode }) {
   const now = Date.now();
   const L = (db.auth.lock ||= { fails: 0, until: 0 });
-  if (L.until > now) err(429, 'locked', `Too many attempts. Try again in ${Math.ceil((L.until - now) / 1000)}s.`);
+  if (L.until > now) err(429, 'locked', `محاولات هواية. جرّب بعد ${Math.ceil((L.until - now) / 1000)} ثانية.`);
   passcode = String(passcode || '');
   if (!db.auth.hash) {
-    if (passcode.length < 8) err(400, 'weak', 'Choose at least 8 characters.');
+    if (passcode.length < 8) err(400, 'weak', 'اختار 8 أحرف على الأقل.');
     db.auth.salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     db.auth.hash = await pbkdf2(passcode, db.auth.salt);
     save();
@@ -108,7 +108,7 @@ async function login({ passcode }) {
       if (L.fails >= 5) L.until = now + Math.min(3600e3, 30e3 * 2 ** (L.fails - 5));
       save();
       audit('auth.login_failed', { attempt: L.fails });
-      err(401, 'auth_failed', 'Wrong passcode.');
+      err(401, 'auth_failed', 'الرمز غلط.');
     }
   }
   L.fails = 0;
@@ -123,10 +123,10 @@ async function login({ passcode }) {
 function demoIntro() {
   const t = document.querySelector('#toast');
   if (!t) return;
-  t.textContent = 'Demo mode: nothing is posted. Add #fail to a caption to test failure + retry.';
+  t.textContent = 'وضع تجريبي: ما ينشر شي. اكتب #fail بالكابشن حتى تجرب الفشل وإعادة المحاولة.';
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 5000);
-  for (const a of document.querySelectorAll('a[href^="/api/audit/export"]')) a.textContent = a.textContent.replace('⬇', '⧉ Copy');
+  for (const a of document.querySelectorAll('a[href^="/api/audit/export"]')) a.textContent = a.textContent.replace('⬇', '⧉ نسخ');
 }
 
 // ---------- guard helpers (mirror server/jobs.js) ----------
@@ -159,7 +159,7 @@ function findDuplicates({ fingerprint, platforms }) {
 }
 function spacing(pids) {
   const c = counters();
-  return pids.filter((p) => c[p] && c[p].lastAt && Date.now() - c[p].lastAt < SPACING_MIN * 60e3).map((p) => ({ platform: p, code: 'spacing', msg: `Last ${PLATFORMS[p].name} post was ${Math.round((Date.now() - c[p].lastAt) / 60e3)} min ago — rapid-fire posting can look automated.` }));
+  return pids.filter((p) => c[p] && c[p].lastAt && Date.now() - c[p].lastAt < SPACING_MIN * 60e3).map((p) => ({ platform: p, code: 'spacing', msg: `آخر نشر على ${PLATFORMS[p].name} كان قبل ${Math.round((Date.now() - c[p].lastAt) / 60e3)} دقيقة — النشر المتتابع بسرعة يبين كأنه آلي.` }));
 }
 function guardCheck({ fingerprint, platforms = [] }) {
   const c = counters();
@@ -226,7 +226,7 @@ async function runTask(job, pid) {
       return;
     }
   }
-  Object.assign(a, { status: 'success', finishedAt: Date.now(), remoteId: rid('sim'), note: 'Simulated — nothing was posted.' });
+  Object.assign(a, { status: 'success', finishedAt: Date.now(), remoteId: rid('sim'), note: 'محاكاة — ما انتشر شي فعلياً.' });
   Object.assign(t, { status: 'success', finishedAt: a.finishedAt, remoteId: a.remoteId, error: null });
   rollup(job);
   save();
@@ -240,36 +240,36 @@ function dispatch(job, pids = Object.keys(job.platforms).filter((p) => ['queued'
 
 function createJob(body, idem) {
   if (idem && db.idem[idem] && db.jobs[db.idem[idem]]) return { job: db.jobs[db.idem[idem]], warnings: [], replay: true };
-  if (db.settings.killSwitch) err(423, 'kill_switch', 'Publishing is paused (kill switch is on). Turn it off in Settings.');
+  if (db.settings.killSwitch) err(423, 'kill_switch', 'النشر موقوف (زر الإيقاف شغال). طفّيه من الإعدادات.');
   const upload = db.uploads[body.uploadId];
-  if (!upload) err(404, 'upload_missing', 'Upload not found — pick the file again.');
+  if (!upload) err(404, 'upload_missing', 'الملف مو موجود — اختاره مرة ثانية.');
   const orientation = body.orientation === 'horizontal' ? 'horizontal' : 'vertical';
   const selected = (body.platforms || []).filter((p) => PLATFORMS[p.id] && mode(p.id) !== 'disabled');
-  if (!selected.length) err(400, 'no_platforms', 'Select at least one platform.');
+  if (!selected.length) err(400, 'no_platforms', 'اختار منصة وحدة على الأقل.');
   const pre = body.preflight || {}, conf = body.confirmations || {}, copy = body.copy || {};
   const ctx = { orientation, podcastMode: !!body.podcastMode, copy, originalContent: !!(body.checklist || {}).original, fileName: upload.name, youtubeVerified: db.settings.youtubeVerified };
   const readiness = {};
   for (const p of selected) {
-    const client = (pre.readiness || {})[p.id] || { status: 'action', issues: [{ level: 'action', code: 'no_preflight', msg: 'No pre-flight report.' }] };
+    const client = (pre.readiness || {})[p.id] || { status: 'action', issues: [{ level: 'action', code: 'no_preflight', msg: 'ماكو تقرير فحص.' }] };
     const server = evaluatePlatform(p.id, { ...(pre.meta || {}), size: upload.size }, pre.audio || {}, pre.frames || {}, ctx);
     const worst = RANK[server.status] > RANK[client.status] ? server : client;
     readiness[p.id] = { status: worst.status, issues: worst.issues };
   }
   const flagged = selected.filter((p) => readiness[p.id].status !== 'ready');
-  if (flagged.length && !conf.warningsAcknowledged) err(428, 'confirmation_required', 'Some platforms have warnings. Review and confirm to continue.', { readiness });
+  if (flagged.length && !conf.warningsAcknowledged) err(428, 'confirmation_required', 'بعض المنصات بيها تحذيرات. راجعها وأكّد حتى تكمل.', { readiness });
   const need = selected.filter((p) => readiness[p.id].status === 'action' && !p.override);
-  if (need.length) err(428, 'override_required', `Action needed on ${need.map((p) => PLATFORMS[p.id].name).join(', ')}.`, { readiness });
+  if (need.length) err(428, 'override_required', `يحتاج إجراء على ${need.map((p) => PLATFORMS[p.id].name).join('، ')}.`, { readiness });
   const texts = Object.fromEntries(selected.map((p) => [p.id, textFor(p.id, copy)]));
   const dups = findDuplicates({ fingerprint: upload.fingerprint, platforms: selected.map((p) => ({ id: p.id, payloadHash: payloadHash(upload.fingerprint, p.id, texts[p.id]) })) });
   const reason = String(conf.duplicateOverrideReason || '').trim();
-  if (dups.length && reason.length < 4) err(409, 'duplicate', `This file was already sent to ${[...new Set(dups.map((d) => PLATFORMS[d.platform].name))].join(', ')} in the last ${COOLDOWN_H} h.`, { duplicates: dups });
+  if (dups.length && reason.length < 4) err(409, 'duplicate', `هذا الملف انرسل قبل إلى ${[...new Set(dups.map((d) => PLATFORMS[d.platform].name))].join('، ')} خلال آخر ${COOLDOWN_H} ساعة.`, { duplicates: dups });
   const c = counters();
   const over = selected.filter((p) => c[p.id].count24h >= c[p.id].limit);
-  if (over.length && !conf.limitOverride) err(429, 'daily_limit', `Daily limit reached for ${over.map((p) => PLATFORMS[p.id].name).join(', ')}.`, { limits: over.map((p) => ({ platform: p.id, ...c[p.id] })) });
+  if (over.length && !conf.limitOverride) err(429, 'daily_limit', `وصلت الحد اليومي على ${over.map((p) => PLATFORMS[p.id].name).join('، ')}.`, { limits: over.map((p) => ({ platform: p.id, ...c[p.id] })) });
 
   const now = Date.now();
   const sched = body.scheduledAt ? Date.parse(body.scheduledAt) : null;
-  if (sched && (isNaN(sched) || sched < now - 60e3)) err(400, 'bad_schedule', 'Scheduled time must be in the future.');
+  if (sched && (isNaN(sched) || sched < now - 60e3)) err(400, 'bad_schedule', 'وقت الجدولة لازم يكون بالمستقبل.');
   const job = {
     id: rid('job'), createdAt: now, scheduledAt: sched && sched > now + 30e3 ? sched : null, status: 'queued', orientation, podcastMode: !!body.podcastMode,
     upload: { id: upload.id, name: upload.name, size: upload.size, fingerprint: upload.fingerprint },
@@ -298,7 +298,7 @@ for (const job of Object.values(db.jobs)) {
   for (const t of Object.values(job.platforms))
     if (['running', 'queued'].includes(t.status)) {
       const a = t.attempts[t.attempts.length - 1];
-      const error = { step: (a && a.step) || 'publish', code: 'page_closed', message: 'The page was closed while this was running — retry when ready.', retryable: true, at: Date.now() };
+      const error = { step: (a && a.step) || 'publish', code: 'page_closed', message: 'الصفحة انسدت والنشر شغال — أعد المحاولة من تكون جاهز.', retryable: true, at: Date.now() };
       if (a) Object.assign(a, { status: 'failed', error });
       Object.assign(t, { status: 'failed', error });
     }
@@ -332,9 +332,9 @@ document.addEventListener('click', async (e) => {
   const t = document.querySelector('#toast');
   try {
     await navigator.clipboard.writeText(text);
-    t.textContent = 'Copied to clipboard — paste it into Notes or a spreadsheet.';
+    t.textContent = 'انتسخ — الصقه بالملاحظات أو جدول.';
   } catch {
-    t.textContent = 'Copy was blocked by the browser.';
+    t.textContent = 'المتصفح منع النسخ.';
   }
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 3000);
@@ -350,7 +350,7 @@ export async function api(path, { method = 'GET', body, headers = {} } = {}) {
     return { authenticated: authed, totp: false };
   }
   if (p === '/api/login') return login(body || {});
-  if (!authed) err(401, 'unauthenticated', 'Sign in required');
+  if (!authed) err(401, 'unauthenticated', 'لازم تسجل دخول');
   if (p === '/api/logout' || p === '/api/logout-all') {
     authed = false;
     audit('auth.logout');
@@ -385,23 +385,23 @@ export async function api(path, { method = 'GET', body, headers = {} } = {}) {
   const jm = p.match(/^\/api\/jobs\/(job_[a-f0-9]+)(\/retry|\/cancel)?$/);
   if (jm) {
     const job = db.jobs[jm[1]];
-    if (!job) err(404, 'not_found', 'Job not found');
+    if (!job) err(404, 'not_found', 'المهمة مو موجودة');
     if (!jm[2]) return { job: view(job) };
     if (jm[2] === '/cancel') {
       const pids = Object.keys(job.platforms).filter((x) => ['scheduled', 'queued'].includes(job.platforms[x].status));
-      if (!pids.length) err(409, 'not_cancellable', 'Only scheduled/queued platforms can be cancelled.');
+      if (!pids.length) err(409, 'not_cancellable', 'بس المنصات المجدولة أو المنتظرة تنلغي.');
       pids.forEach((x) => (job.platforms[x].status = 'cancelled'));
       rollup(job);
       save();
       audit('publish.cancelled', { jobId: job.id, platforms: pids });
       return { job: view(job) };
     }
-    if (db.settings.killSwitch) err(423, 'kill_switch', 'Publishing is paused (kill switch is on).');
+    if (db.settings.killSwitch) err(423, 'kill_switch', 'النشر موقوف (زر الإيقاف شغال).');
     const failed = Object.keys(job.platforms).filter((x) => job.platforms[x].status === 'failed');
     const pids = body && body.platforms && body.platforms.length ? body.platforms : failed;
     const bad = pids.filter((x) => !job.platforms[x] || job.platforms[x].status !== 'failed');
-    if (bad.length) err(409, 'not_failed', 'Only failed platforms can be retried. Successful platforms are never re-posted.');
-    if (!pids.length) err(409, 'nothing_to_retry', 'No failed platforms in this job.');
+    if (bad.length) err(409, 'not_failed', 'بس المنصات الفاشلة تنعاد. اللي نجحت ما ينعاد نشرها أبداً.');
+    if (!pids.length) err(409, 'nothing_to_retry', 'ماكو منصات فاشلة بهاي المهمة.');
     audit('publish.retry', { jobId: job.id, platforms: pids });
     dispatch(job, pids);
     save();

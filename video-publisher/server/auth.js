@@ -86,7 +86,7 @@ export function loginBlocked(ip) {
 
 export async function login(ip, ua, passcode, code) {
   const wait = loginBlocked(ip);
-  if (wait) return { ok: false, status: 429, error: `Too many attempts. Try again in ${wait}s.` };
+  if (wait) return { ok: false, status: 429, error: `محاولات هواية. جرّب بعد ${wait} ثانية.` };
   await new Promise((r) => setTimeout(r, 250 + Math.random() * 250)); // blunt timing / brute force
   const ok = typeof passcode === 'string' && passcode.length <= 256 && verifyPasscode(passcode, storedHash()) && verifyTotp(code);
   if (!ok) {
@@ -96,7 +96,7 @@ export async function login(ip, ua, passcode, code) {
     fails.set(ip, f);
     globalFails.push(Date.now());
     audit('auth.login_failed', { ip, ua: String(ua || '').slice(0, 120), attempt: f.count });
-    return { ok: false, status: 401, error: config.totpSecret ? 'Wrong passcode or code.' : 'Wrong passcode.' };
+    return { ok: false, status: 401, error: config.totpSecret ? 'الرمز أو كود التحقق غلط.' : 'الرمز غلط.' };
   }
   fails.delete(ip);
   const token = crypto.randomBytes(32).toString('base64url');

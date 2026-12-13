@@ -63,7 +63,7 @@ function spacingWarnings(pids) {
   const out = [];
   for (const pid of pids) {
     const last = c[pid] && c[pid].lastAt;
-    if (last && Date.now() - last < config.minSpacingMinutes * 60e3) out.push({ platform: pid, code: 'spacing', msg: `Last ${PLATFORMS[pid].name} post was ${Math.round((Date.now() - last) / 60e3)} min ago — rapid-fire posting can look automated.` });
+    if (last && Date.now() - last < config.minSpacingMinutes * 60e3) out.push({ platform: pid, code: 'spacing', msg: `آخر نشر على ${PLATFORMS[pid].name} كان قبل ${Math.round((Date.now() - last) / 60e3)} دقيقة — النشر المتتابع بسرعة يبين كأنه آلي.` });
   }
   return out;
 }
@@ -99,14 +99,14 @@ export async function createJob(body, { idempotencyKey } = {}) {
     const prior = db.jobs[db.idempotency[idempotencyKey].jobId];
     if (prior) return { job: prior, replay: true, warnings: [] };
   }
-  if (db.settings.killSwitch) throw new GuardError(423, 'kill_switch', 'Publishing is paused (kill switch is on). Turn it off in Settings.');
+  if (db.settings.killSwitch) throw new GuardError(423, 'kill_switch', 'النشر موقوف (زر الإيقاف شغال). طفّيه من الإعدادات.');
 
   const upload = db.uploads[body.uploadId];
-  if (!upload || !fs.existsSync(upload.path)) throw new GuardError(404, 'upload_missing', 'Upload not found — re-upload the file.');
+  if (!upload || !fs.existsSync(upload.path)) throw new GuardError(404, 'upload_missing', 'الملف مو موجود — ارفعه مرة ثانية.');
   const orientation = body.orientation === 'horizontal' ? 'horizontal' : 'vertical';
   const selected = (body.platforms || []).filter((p) => PLATFORMS[p.id]);
-  if (!selected.length) throw new GuardError(400, 'no_platforms', 'Select at least one platform.');
-  for (const p of selected) if (config.modes[p.id] === 'disabled' || !adapterFor(p.id, config.modes[p.id])) throw new GuardError(400, 'platform_disabled', `${PLATFORMS[p.id].name} is not configured on the server (mode: ${config.modes[p.id]}).`);
+  if (!selected.length) throw new GuardError(400, 'no_platforms', 'اختار منصة وحدة على الأقل.');
+  for (const p of selected) if (config.modes[p.id] === 'disabled' || !adapterFor(p.id, config.modes[p.id])) throw new GuardError(400, 'platform_disabled', `${PLATFORMS[p.id].name} مو مفعّلة على السيرفر (الوضع: ${config.modes[p.id]}).`);
 
   const pre = body.preflight || {};
   const conf = body.confirmations || {};
@@ -117,7 +117,7 @@ export async function createJob(body, { idempotencyKey } = {}) {
   const sMeta = await serverMeta(upload);
   const readiness = {};
   for (const p of selected) {
-    const client = (pre.readiness && pre.readiness[p.id]) || { status: 'action', issues: [{ level: 'action', code: 'no_preflight', msg: 'No pre-flight report was sent.' }] };
+    const client = (pre.readiness && pre.readiness[p.id]) || { status: 'action', issues: [{ level: 'action', code: 'no_preflight', msg: 'ما انرسل تقرير فحص.' }] };
     const meta = { ...(pre.meta || {}), ...(sMeta || {}), size: upload.size };
     const server = evaluatePlatform(p.id, meta, pre.audio || {}, pre.frames || {}, ctx);
     const worst = RANK[server.status] > RANK[client.status] ? server : client;
@@ -125,26 +125,26 @@ export async function createJob(body, { idempotencyKey } = {}) {
     readiness[p.id] = { status: worst.status, issues: [...(client.issues || []), ...extra.map((i) => ({ ...i, source: 'server' }))], serverChecked: !!sMeta };
   }
   const flagged = selected.filter((p) => readiness[p.id].status !== 'ready');
-  if (flagged.length && !conf.warningsAcknowledged) throw new GuardError(428, 'confirmation_required', 'Some platforms have warnings. Review and confirm to continue.', { readiness });
+  if (flagged.length && !conf.warningsAcknowledged) throw new GuardError(428, 'confirmation_required', 'بعض المنصات بيها تحذيرات. راجعها وأكّد حتى تكمل.', { readiness });
   const needOverride = selected.filter((p) => readiness[p.id].status === 'action' && !p.override);
-  if (needOverride.length) throw new GuardError(428, 'override_required', `Action needed on ${needOverride.map((p) => PLATFORMS[p.id].name).join(', ')}. Fix the file, deselect, or choose "Publish anyway".`, { readiness, platforms: needOverride.map((p) => p.id) });
+  if (needOverride.length) throw new GuardError(428, 'override_required', `يحتاج إجراء على ${needOverride.map((p) => PLATFORMS[p.id].name).join('، ')}. صلّح الملف، أو شيل المنصة، أو اختار «انشر رغم التحذير».`, { readiness, platforms: needOverride.map((p) => p.id) });
 
   // 2) Duplicates
   const texts = {};
   for (const p of selected) texts[p.id] = textFor(p.id, copy);
   const dups = findDuplicates({ sha256: upload.sha256, fingerprint: upload.fingerprint, platforms: selected.map((p) => ({ id: p.id, payloadHash: payloadHash(upload.sha256, p.id, texts[p.id]) })) });
   const reason = String(conf.duplicateOverrideReason || '').trim();
-  if (dups.length && reason.length < 4) throw new GuardError(409, 'duplicate', `This file was already sent to ${[...new Set(dups.map((d) => PLATFORMS[d.platform].name))].join(', ')} in the last ${config.duplicateCooldownHours} h.`, { duplicates: dups });
+  if (dups.length && reason.length < 4) throw new GuardError(409, 'duplicate', `هذا الملف انرسل قبل إلى ${[...new Set(dups.map((d) => PLATFORMS[d.platform].name))].join('، ')} خلال آخر ${config.duplicateCooldownHours} ساعة.`, { duplicates: dups });
 
   // 3) Daily limits
   const c = counters();
   const over = selected.filter((p) => config.modes[p.id] !== 'simulate' && c[p.id].count24h >= c[p.id].limit);
-  if (over.length && !conf.limitOverride) throw new GuardError(429, 'daily_limit', `Daily limit reached for ${over.map((p) => PLATFORMS[p.id].name).join(', ')} — posting more risks rate limits or spam flags.`, { limits: over.map((p) => ({ platform: p.id, ...c[p.id] })) });
+  if (over.length && !conf.limitOverride) throw new GuardError(429, 'daily_limit', `وصلت الحد اليومي على ${over.map((p) => PLATFORMS[p.id].name).join('، ')} — النشر أكثر ممكن ينحسب سبام.`, { limits: over.map((p) => ({ platform: p.id, ...c[p.id] })) });
 
   // 4) Create
   const now = Date.now();
   const scheduledAt = body.scheduledAt ? Date.parse(body.scheduledAt) : null;
-  if (scheduledAt && (isNaN(scheduledAt) || scheduledAt < now - 60e3)) throw new GuardError(400, 'bad_schedule', 'Scheduled time must be in the future.');
+  if (scheduledAt && (isNaN(scheduledAt) || scheduledAt < now - 60e3)) throw new GuardError(400, 'bad_schedule', 'وقت الجدولة لازم يكون بالمستقبل.');
   const job = {
     id: id('job'),
     createdAt: now,
@@ -292,16 +292,16 @@ export function dispatch(job, pids = Object.keys(job.platforms).filter((p) => ['
 }
 
 export function retry(jobId, only) {
-  if (db.settings.killSwitch) throw new GuardError(423, 'kill_switch', 'Publishing is paused (kill switch is on).');
+  if (db.settings.killSwitch) throw new GuardError(423, 'kill_switch', 'النشر موقوف (زر الإيقاف شغال).');
   const job = db.jobs[jobId];
   if (!job) throw new GuardError(404, 'not_found', 'Job not found');
   const failed = Object.keys(job.platforms).filter((p) => job.platforms[p].status === 'failed');
   const pids = only && only.length ? only : failed;
   const bad = pids.filter((p) => !job.platforms[p] || job.platforms[p].status !== 'failed');
-  if (bad.length) throw new GuardError(409, 'not_failed', `Only failed platforms can be retried (${bad.map((p) => (PLATFORMS[p] ? PLATFORMS[p].name : p) + ': ' + (job.platforms[p] ? job.platforms[p].status : 'not in job')).join(', ')}). Successful platforms are never re-posted.`);
-  if (!pids.length) throw new GuardError(409, 'nothing_to_retry', 'No failed platforms in this job.');
+  if (bad.length) throw new GuardError(409, 'not_failed', `بس المنصات الفاشلة تنعاد (${bad.map((p) => (PLATFORMS[p] ? PLATFORMS[p].name : p) + ': ' + (job.platforms[p] ? job.platforms[p].status : 'not in job')).join(', ')}). اللي نجحت ما ينعاد نشرها أبداً.`);
+  if (!pids.length) throw new GuardError(409, 'nothing_to_retry', 'ماكو منصات فاشلة بهاي المهمة.');
   const c = counters();
-  for (const pid of pids) if (job.platforms[pid].mode !== 'simulate' && c[pid].count24h >= c[pid].limit) throw new GuardError(429, 'daily_limit', `${PLATFORMS[pid].name} daily limit reached.`);
+  for (const pid of pids) if (job.platforms[pid].mode !== 'simulate' && c[pid].count24h >= c[pid].limit) throw new GuardError(429, 'daily_limit', `وصلت الحد اليومي على ${PLATFORMS[pid].name}.`);
   audit('publish.retry', { jobId, platforms: pids });
   dispatch(job, pids);
   save();
@@ -312,7 +312,7 @@ export function cancel(jobId) {
   const job = db.jobs[jobId];
   if (!job) throw new GuardError(404, 'not_found', 'Job not found');
   const pids = Object.keys(job.platforms).filter((p) => ['scheduled', 'queued'].includes(job.platforms[p].status));
-  if (!pids.length) throw new GuardError(409, 'not_cancellable', 'Only scheduled/queued platforms can be cancelled.');
+  if (!pids.length) throw new GuardError(409, 'not_cancellable', 'بس المنصات المجدولة أو المنتظرة تنلغي.');
   for (const p of pids) job.platforms[p].status = 'cancelled';
   rollup(job);
   save();

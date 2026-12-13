@@ -17,6 +17,8 @@ export function drawOverlay(canvas, { platforms = [], safeText = false, showLabe
   c.clearRect(0, 0, W, H);
   c.font = `600 ${Math.max(9, Math.round(W / 34))}px -apple-system, system-ui, sans-serif`;
   c.textBaseline = 'top';
+  c.direction = 'rtl';
+  c.textAlign = 'right';
   for (const pid of platforms) {
     const p = PLATFORMS[pid];
     if (!p) continue;
@@ -30,9 +32,10 @@ export function drawOverlay(canvas, { platforms = [], safeText = false, showLabe
       if (showLabels && platforms.length === 1 && h > 14) {
         c.fillStyle = 'rgba(0,0,0,.65)';
         const tw = c.measureText(z.label).width;
-        c.fillRect(x + 3, y + 3, Math.min(tw + 6, w - 6), Math.round(W / 34) + 4);
+        const bw = Math.min(tw + 6, w - 6);
+        c.fillRect(x + w - 3 - bw, y + 3, bw, Math.round(W / 34) + 4);
         c.fillStyle = '#fff';
-        c.fillText(z.label, x + 6, y + 5, w - 12);
+        c.fillText(z.label, x + w - 6, y + 5, w - 12);
       }
     }
   }
@@ -47,7 +50,7 @@ export function drawOverlay(canvas, { platforms = [], safeText = false, showLabe
     c.fillRect(z.x * W, z.y * H, z.w * W, z.h * H);
     if (showLabels) {
       c.fillStyle = '#34C759';
-      c.fillText('Safe-text area', z.x * W + 6, z.y * H + 6);
+      c.fillText('منطقة النص الآمنة', (z.x + z.w) * W - 6, z.y * H + 6);
     }
   }
 }

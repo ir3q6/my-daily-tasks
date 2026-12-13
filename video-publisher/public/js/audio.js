@@ -56,10 +56,10 @@ export function summarize(dbs, opts = {}) {
 export async function analyzeAudio(file, opts = {}, onProgress = () => {}) {
   if (file.size / 1048576 > DECODE_LIMIT_MB) return realtimeScan(file, opts, onProgress);
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  if (!Offline) return { analyzed: false, error: 'Web Audio is not available in this browser.' };
-  onProgress(0.1, 'Reading file…');
+  if (!Offline) return { analyzed: false, error: 'هذا المتصفح ما يدعم تحليل الصوت.' };
+  onProgress(0.1, 'جاري قراءة الملف…');
   const buf = await file.arrayBuffer();
-  onProgress(0.35, 'Decoding audio…');
+  onProgress(0.35, 'جاري فك الصوت…');
   let audio;
   for (const rate of [22050, 44100]) {
     try {
@@ -69,8 +69,8 @@ export async function analyzeAudio(file, opts = {}, onProgress = () => {}) {
       audio = null;
     }
   }
-  if (!audio) return { analyzed: false, error: 'This browser could not decode the audio track (codec unsupported or no audio).' };
-  onProgress(0.7, 'Measuring levels…');
+  if (!audio) return { analyzed: false, error: 'المتصفح ما كدر يفك مسار الصوت (ترميز غير مدعوم أو ماكو صوت).' };
+  onProgress(0.7, 'جاري قياس المستويات…');
   const sr = audio.sampleRate, win = Math.round(sr * WIN), len = audio.length;
   const chans = [];
   for (let c = 0; c < audio.numberOfChannels; c++) chans.push(audio.getChannelData(c));
@@ -97,7 +97,7 @@ export async function analyzeAudio(file, opts = {}, onProgress = () => {}) {
   rep.clipRatio = clip / (len * chans.length || 1);
   rep.channels = audio.numberOfChannels;
   rep.method = 'decode';
-  onProgress(1, 'Done');
+  onProgress(1, 'تم');
   return rep;
 }
 
@@ -107,7 +107,7 @@ export async function analyzeAudio(file, opts = {}, onProgress = () => {}) {
  */
 export async function realtimeScan(file, opts = {}, onProgress = () => {}) {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return { analyzed: false, error: 'Web Audio unavailable.' };
+  if (!AC) return { analyzed: false, error: 'تحليل الصوت غير متوفر.' };
   const ctx = new AC();
   await ctx.resume().catch(() => {});
   const url = URL.createObjectURL(file);
@@ -118,7 +118,7 @@ export async function realtimeScan(file, opts = {}, onProgress = () => {}) {
   try {
     await new Promise((res, rej) => {
       v.onloadedmetadata = res;
-      v.onerror = () => rej(new Error('Video could not be loaded'));
+      v.onerror = () => rej(new Error('ما انفتح الفيديو'));
     });
     const src = ctx.createMediaElementSource(v);
     const an = ctx.createAnalyser();
@@ -141,7 +141,7 @@ export async function realtimeScan(file, opts = {}, onProgress = () => {}) {
           if (a > peak) peak = a;
         }
         samples.push([v.currentTime, 10 * Math.log10(s / data.length + 1e-12)]);
-        onProgress(v.currentTime / v.duration, `Scanning audio ${Math.round((100 * v.currentTime) / v.duration)}%`);
+        onProgress(v.currentTime / v.duration, `جاري فحص الصوت ${Math.round((100 * v.currentTime) / v.duration)}%`);
         if (v.ended || v.currentTime >= v.duration - 0.05) return resolve();
         setTimeout(tick, 20);
       };
@@ -163,7 +163,7 @@ export async function realtimeScan(file, opts = {}, onProgress = () => {}) {
     rep.method = 'realtime';
     return rep;
   } catch (e) {
-    return { analyzed: false, error: e.message || 'Real-time scan failed' };
+    return { analyzed: false, error: e.message || 'فشل الفحص المباشر للصوت' };
   } finally {
     v.pause();
     URL.revokeObjectURL(url);

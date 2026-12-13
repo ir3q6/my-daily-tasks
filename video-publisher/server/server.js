@@ -104,7 +104,21 @@ function serveStatic(req, res, urlPath) {
     if (err || !st.isFile()) return fail(res, 404, 'not_found', 'Not found');
     const ext = path.extname(file);
     const noCache = ext === '.html' || file.endsWith('sw.js') || ext === '.webmanifest';
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': noCache ? 'no-cache' : 'public, max-age=300' });
+    const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': noCache ? 'no-cache' : 'public, max-age=300', 'Accept-Ranges': 'bytes' };
+    // Range support: iOS Safari will not play <video> (guide clips) without it.
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      let start = m[1] ? +m[1] : Math.max(0, st.size - +m[2]);
+      let end = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+      if (start > end || start >= st.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
+        return res.end();
+      }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 });
+      if (req.method === 'HEAD') return res.end();
+      return fs.createReadStream(file, { start, end }).pipe(res);
+    }
+    res.writeHead(200, { ...headers, 'Content-Length': st.size });
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(file).pipe(res);
   });
@@ -135,10 +149,10 @@ function serveUpload(req, res, upload) {
 async function handleUpload(req, res) {
   const name = decodeURIComponent(String(req.headers['x-file-name'] || 'video.mp4')).replace(/[^\w.\- ()]/g, '_').slice(0, 120);
   const ext = path.extname(name).toLowerCase();
-  if (!VIDEO_EXT.includes(ext)) return fail(res, 415, 'bad_type', `Only ${VIDEO_EXT.join(', ')} files are accepted.`);
+  if (!VIDEO_EXT.includes(ext)) return fail(res, 415, 'bad_type', `بس ملفات ${VIDEO_EXT.join(', ')} مقبولة.`);
   const len = +req.headers['content-length'];
   if (!len) return fail(res, 411, 'length_required', 'Content-Length required');
-  if (len > config.maxUploadMB * 1048576) return fail(res, 413, 'too_large', `Max upload is ${config.maxUploadMB} MB.`);
+  if (len > config.maxUploadMB * 1048576) return fail(res, 413, 'too_large', `أكبر حجم للرفع ${config.maxUploadMB} MB.`);
   const fingerprint = String(req.headers['x-fingerprint'] || '').slice(0, 128);
 
   const uid = 'up_' + crypto.randomBytes(8).toString('hex');
@@ -173,7 +187,7 @@ async function handleUpload(req, res) {
   if (!isIso && !isEbml) {
     fs.rmSync(tmp, { force: true });
     audit('upload.rejected', { name, reason: 'magic_bytes' });
-    return fail(res, 415, 'not_video', 'File content is not an MP4/MOV/WebM video.');
+    return fail(res, 415, 'not_video', 'محتوى الملف مو فيديو MP4/MOV/WebM.');
   }
   const sha256 = hash.digest('hex');
   // Same bytes already on the server? Reuse it (saves disk; retries don't re-upload).
@@ -245,13 +259,13 @@ async function api(req, res, url) {
     if (!session) return send(res, 200, { authenticated: false, totp: !!config.totpSecret });
     return send(res, 200, { authenticated: true, csrf: session.csrf });
   }
-  if (!session) return fail(res, 401, 'unauthenticated', 'Sign in required');
-  if (rateLimited(session.id)) return fail(res, 429, 'rate_limited', 'Too many requests');
+  if (!session) return fail(res, 401, 'unauthenticated', 'لازم تسجل دخول');
+  if (rateLimited(session.id)) return fail(res, 429, 'rate_limited', 'طلبات هواية — انتظر شوية');
   if (m !== 'GET' && m !== 'HEAD') {
     // CSRF: SameSite=Strict cookie + per-session token header + Origin check
     const origin = req.headers.origin;
     if (origin && new URL(origin).host !== req.headers.host) return fail(res, 403, 'bad_origin', 'Cross-origin request blocked');
-    if (!auth.checkCsrf(session, req.headers['x-csrf-token'])) return fail(res, 403, 'bad_csrf', 'Session token mismatch — reload the app.');
+    if (!auth.checkCsrf(session, req.headers['x-csrf-token'])) return fail(res, 403, 'bad_csrf', 'الجلسة ما متطابقة — حدّث التطبيق.');
   }
 
   if (p === '/api/logout' && m === 'POST') {

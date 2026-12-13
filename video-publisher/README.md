@@ -58,6 +58,26 @@ test/              node:test suites
 docs/              ARCHITECTURE.md, INTEGRATIONS.md
 ```
 
+## Language & explainer videos
+
+The UI is Arabic (right-to-left). Every feature card has a **▶ شرح** button that opens a short
+explainer clip, and the **الشرح** tab lists them all. The clips live in `public/guide/*.mp4` and are
+recorded from the real UI by driving the demo build:
+
+```bash
+node demo/build.mjs                                  # → demo/dist/ (single-file demo + guide/)
+(cd demo/dist && python3 -m http.server 8799) &
+VP_VIDS=/path/to/test-clips node demo/record-guides.cjs        # all scenes, or: … record-guides.cjs pick audio
+```
+
+The test clips are short local MP4s (`good_vertical.mp4`, `horizontal.mp4`, `podcast_silence.mp4`).
+
+## Standalone demo
+
+`node demo/build.mjs` bundles the real UI with `demo/mock-api.js` (an in-browser backend: same
+guardrails, simulated publishing, hash-chained audit) into `demo/dist/video-publisher-demo.html`.
+Nothing is posted from the demo.
+
 ## Honest limits
 
 * Browser analysis is best-effort. Watermark and safe-zone detection are **heuristics** and are labelled as such. Loudness is RMS-based, not true LUFS. ffprobe on the server re-checks the actual uploaded bytes.

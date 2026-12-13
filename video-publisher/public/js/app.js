@@ -12,10 +12,14 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmtBytes = (b) => (b > 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB');
 const fmtDur = (s) => (isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '?');
-const fmtWhen = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const LOC = 'ar-IQ-u-nu-latn';
+const fmtWhen = (t) => new Date(t).toLocaleString(LOC, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-const STATUS_LABEL = { ready: 'Ready', caution: 'Caution', action: 'Action Needed' };
-const OUTCOME_LABEL = { success: 'Success', 'warning-override': 'Success · override', failed: 'Failed', pending: 'Pending', cancelled: 'Cancelled' };
+const STATUS_LABEL = { ready: 'جاهز', caution: 'انتباه', action: 'يحتاج إجراء' };
+const MODE_LABEL = { simulate: 'محاكاة', webhook: 'أتمتة (Webhook)', direct: 'مباشر (API)', disabled: 'غير مفعّل' };
+const modeLabel = (m) => MODE_LABEL[m] || m;
+const JOB_STATUS = { scheduled: 'مجدول', queued: 'بالانتظار', running: 'يشتغل', success: 'نجح', partial: 'نجح جزئياً', failed: 'فشل', cancelled: 'ملغي' };
+const OUTCOME_LABEL = { success: 'نجح', 'warning-override': 'نجح · بتجاوز', failed: 'فشل', pending: 'قيد التنفيذ', cancelled: 'ملغي' };
 let toastTimer;
 function toast(msg, ms = 2600) {
   const t = $('#toast');
@@ -39,7 +43,7 @@ const savePrefs = () => ls.set(PREFS_KEY, JSON.stringify(prefs));
 const customPresets = () => readJson('vp.presets', []);
 
 // In-page confirm/prompt (native dialogs are ugly on iOS and blocked in sandboxed viewers).
-function ask(message, { input = null, okText = 'OK', danger = false } = {}) {
+function ask(message, { input = null, okText = 'تمام', danger = false } = {}) {
   return new Promise((resolve) => {
     const dlg = $('#askDlg');
     $('#askMsg').textContent = message;
@@ -59,12 +63,12 @@ function ask(message, { input = null, okText = 'OK', danger = false } = {}) {
 }
 
 const CHECKS = [
-  { id: 'audio', label: 'Audio verified', hint: 'Track present, audible, not muted' },
-  { id: 'silence', label: 'Silent segments checked', hint: 'Dead air reviewed or intended' },
-  { id: 'safezones', label: 'Safe Zones clear', hint: 'No text/faces under platform buttons or captions' },
-  { id: 'watermark', label: 'No unwanted watermarks', hint: 'No other-app logos, stock or template watermarks' },
-  { id: 'original', label: 'Original content / I hold the rights', hint: 'Not an unverified re-upload' },
-  { id: 'platforms', label: 'Target platforms & accounts verified', hint: 'Right accounts, right selection' },
+  { id: 'audio', label: 'تأكدت من الصوت', hint: 'الصوت موجود ومسموع ومو مكتوم' },
+  { id: 'silence', label: 'راجعت مقاطع السكوت', hint: 'السكوت مراجَع أو مقصود' },
+  { id: 'safezones', label: 'المناطق الآمنة نظيفة', hint: 'ماكو نص أو وجوه تحت أزرار المنصة أو الكابشن' },
+  { id: 'watermark', label: 'ماكو علامات مائية', hint: 'لا شعار تطبيق ثاني ولا علامة قوالب أو ستوك' },
+  { id: 'original', label: 'المحتوى أصلي / الحقوق إلي', hint: 'مو إعادة رفع لمحتوى غيري' },
+  { id: 'platforms', label: 'تأكدت من المنصات والحسابات', hint: 'الحسابات صح والاختيار صح' },
 ];
 
 const S = {
@@ -114,7 +118,7 @@ $('#loginForm').addEventListener('submit', async (e) => {
 function onAuthLost() {
   $('#app').hidden = true;
   $('#login').hidden = false;
-  toast('Session ended — sign in again');
+  toast('انتهت الجلسة — سجّل دخول مرة ثانية');
 }
 
 async function startApp() {
@@ -144,7 +148,7 @@ $$('.tabbar button').forEach((b) =>
     const tab = b.dataset.tab;
     $$('.tabbar button').forEach((x) => x.classList.toggle('on', x === b));
     $$('.tab').forEach((t) => (t.hidden = t.id !== 'tab-' + tab));
-    $('#title').textContent = { publish: 'Publish', activity: 'Activity', drafts: 'Drafts', settings: 'Settings' }[tab];
+    $('#title').textContent = { publish: 'النشر', activity: 'السجل', drafts: 'المسودات', guide: 'الشرح', settings: 'الإعدادات' }[tab];
     $('#publishBar').hidden = tab !== 'publish';
     if (tab === 'activity') {
       $('#activityDot').hidden = true;
@@ -192,10 +196,10 @@ function applyPreset(p) {
   renderOrientation();
   renderPlatforms();
   onConfigChanged();
-  toast(`Preset: ${p.name}`);
+  toast(`الإعداد الجاهز: ${p.name}`);
 }
 $('#savePresetBtn').addEventListener('click', async () => {
-  const name = await ask('Preset name', { okText: 'Save', input: `${ORIENTATIONS[S.orientation].label}: ${[...S.platforms].map((p) => PLATFORMS[p].short).join('+')}` });
+  const name = await ask('اسم الإعداد الجاهز', { okText: 'حفظ', input: `${ORIENTATIONS[S.orientation].label}: ${[...S.platforms].map((p) => PLATFORMS[p].short).join('+')}` });
   if (!name) return;
   const list = customPresets();
   const p = { id: 'c_' + Date.now(), name: name.slice(0, 40), icon: '⭐', orientation: S.orientation, platforms: [...S.platforms], podcastMode: S.podcastMode, overlay: S.overlay };
@@ -203,7 +207,7 @@ $('#savePresetBtn').addEventListener('click', async () => {
   ls.set('vp.presets', JSON.stringify(list));
   S.preset = p.id;
   renderPresets();
-  toast('Preset saved');
+  toast('انحفظ الإعداد الجاهز');
 });
 
 // ---------------- orientation / podcast / platforms ----------------
@@ -216,7 +220,7 @@ function renderOrientation() {
     const fileO = m.height > m.width ? 'vertical' : 'horizontal';
     if (fileO !== S.orientation) {
       w.hidden = false;
-      w.innerHTML = `<span>File is ${m.width}×${m.height} (${fileO}) but ${esc(ORIENTATIONS[S.orientation].label)} is selected.</span><button class="btn small" type="button">Switch</button>`;
+      w.innerHTML = `<span>الملف <bdi dir="ltr">${m.width}×${m.height}</bdi> (${fileO === 'vertical' ? 'عمودي' : 'أفقي'}) بس انت مختار ${esc(ORIENTATIONS[S.orientation].label)}.</span><button class="btn small" type="button">بدّل</button>`;
       $('button', w).onclick = () => {
         S.orientation = fileO;
         S.preset = null;
@@ -251,14 +255,14 @@ function renderPlatforms() {
     const on = S.platforms.has(pid);
     return `<button type="button" class="ptoggle ${on ? 'on' : ''} ${disabled ? 'disabled' : ''}" data-pid="${pid}" ${disabled ? 'aria-disabled="true"' : ''} aria-pressed="${on}">
       <span class="name"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}</span>
-      <span class="sub">${disabled ? 'not configured' : esc(c.mode)} · ${p.preferred === 'vertical' ? '9:16' : '16:9'}</span>
+      <span class="sub">${disabled ? 'غير مفعّل' : esc(modeLabel(c.mode))} · ${p.preferred === 'vertical' ? '9:16' : '16:9'}</span>
       ${on && r ? `<span class="b badge ${r.status}">${STATUS_LABEL[r.status]}</span>` : ''}
     </button>`;
   }).join('');
   $$('#platformGrid .ptoggle').forEach((b) =>
     b.addEventListener('click', () => {
       const pid = b.dataset.pid;
-      if (S.cfg.platforms[pid].mode === 'disabled') return toast(`${PLATFORMS[pid].name}: set PUBLISH_MODE_${pid.toUpperCase()} on the server`);
+      if (S.cfg.platforms[pid].mode === 'disabled') return toast(`${PLATFORMS[pid].name}: لازم تفعّلها من السيرفر (PUBLISH_MODE_${pid.toUpperCase()})`);
       S.platforms.has(pid) ? S.platforms.delete(pid) : S.platforms.add(pid);
       S.preset = null;
       renderPresets();
@@ -295,8 +299,8 @@ function resetFile() {
   $('#reportCard').hidden = true;
   $('#fastResult').hidden = true;
   $('#picker').classList.remove('has-file');
-  $('#pickTitle').textContent = 'Choose video';
-  $('#pickSub').textContent = 'Photos, Files, or iCloud Drive · nothing uploads yet';
+  $('#pickTitle').textContent = 'اختار فيديو';
+  $('#pickSub').textContent = 'من الصور أو الملفات أو iCloud · ما راح يترفع شي هسه';
   $('#wave').hidden = true;
   $('#audioSummary').innerHTML = '';
 }
@@ -316,11 +320,11 @@ async function loadFile(file) {
   S.url = URL.createObjectURL(file);
   $('#picker').classList.add('has-file');
   $('#pickTitle').textContent = file.name;
-  $('#pickSub').textContent = `${fmtBytes(file.size)} · tap to replace`;
+  $('#pickSub').textContent = `${fmtBytes(file.size)} · اضغط حتى تبدله`;
   $('#preview').src = S.url;
   $('#previewCard').hidden = false;
   $('#reportCard').hidden = false;
-  progress(0.08, 'Fast pre-check (local, no upload)…');
+  progress(0.08, 'فحص سريع (على الجهاز، بدون رفع)…');
 
   S.meta = await fastPrecheck(file, S.url);
   if (run !== S.runId) return;
@@ -330,7 +334,7 @@ async function loadFile(file) {
   onConfigChanged();
   renderChecklist();
 
-  progress(0.25, 'Fingerprinting for duplicate guard…');
+  progress(0.25, 'بصمة الملف حتى نمنع التكرار…');
   try {
     S.fingerprint = await quickFingerprint(file);
     S.guard = await api('/api/guard/check', { method: 'POST', body: { fingerprint: S.fingerprint, platforms: [...S.platforms] } });
@@ -338,7 +342,7 @@ async function loadFile(file) {
     renderFast();
   } catch {}
 
-  progress(0.4, 'Sampling frames (bars · watermark · safe zones)…');
+  progress(0.4, 'فحص اللقطات (أشرطة سوداء · علامة مائية · مناطق آمنة)…');
   try {
     S.frames = await analyzeFrames(S.url, S.meta, PLATFORM_IDS);
   } catch (e) {
@@ -357,22 +361,22 @@ async function loadFile(file) {
   progress(null);
   const worst = worstStatus();
   chime(worst === 'ready' ? 'done' : 'warning', prefs.chimes);
-  toast(worst === 'ready' ? 'Pre-flight passed ✓' : `Pre-flight: ${STATUS_LABEL[worst]} — see report`);
+  toast(worst === 'ready' ? 'الفحص نجح ✓' : `نتيجة الفحص: ${STATUS_LABEL[worst]} — شوف التقرير`);
 }
 
 async function runAudio(run = S.runId) {
   if (!S.file) return;
   const btn = $('#analyzeAudioBtn');
   btn.disabled = true;
-  btn.textContent = 'Analyzing…';
+  btn.textContent = 'جاري التحليل…';
   try {
     const minSilence = S.podcastMode ? Math.max(1, prefs.minSilence * (2 / 3)) : prefs.minSilence;
     S.audio = await analyzeAudio(S.file, { podcastMode: S.podcastMode, silenceDb: prefs.silenceDb, minSilence }, (f, label) => run === S.runId && progress(0.5 + f * 0.5, label));
   } catch (e) {
-    S.audio = { analyzed: false, error: e.message || 'Audio analysis failed' };
+    S.audio = { analyzed: false, error: e.message || 'فشل تحليل الصوت' };
   }
   btn.disabled = false;
-  btn.textContent = 'Re-analyze';
+  btn.textContent = 'أعد التحليل';
   if (run !== S.runId) return;
   // Auto-tick checklist items the analyzer actually verified
   if (S.audio && S.audio.analyzed) {
@@ -400,18 +404,18 @@ function renderFast() {
   const el = $('#fastResult');
   el.hidden = false;
   const pills = [
-    `⚡ ${m.elapsedMs} ms`,
-    m.width ? `${m.width}×${m.height}` : 'dims ?',
-    m.width ? `${(m.width / m.height).toFixed(3)} (${m.height > m.width ? '9:16-ish' : '16:9-ish'})` : '',
+    `⚡ ${m.elapsedMs} ملي ثانية`,
+    m.width ? `${m.width}×${m.height}` : 'الأبعاد ؟',
+    m.width ? `${(m.width / m.height).toFixed(3)} (${m.height > m.width ? 'قريب 9:16' : 'قريب 16:9'})` : '',
     fmtDur(m.duration),
     fmtBytes(m.size),
     m.videoCodec ? codecName(m.videoCodec) : '',
-    m.hasAudio === false ? '🔇 no audio' : m.audioCodec ? codecName(m.audioCodec) : '',
+    m.hasAudio === false ? '🔇 بدون صوت' : m.audioCodec ? codecName(m.audioCodec) : '',
   ].filter(Boolean);
   let html = pills.map((p) => `<span class="pill">${esc(p)}</span>`).join('');
   if (S.guard && S.guard.duplicates.length) {
     const names = [...new Set(S.guard.duplicates.map((d) => PLATFORMS[d.platform].name))].join(', ');
-    html += `<div class="inline-warn" style="width:100%"><span>⚠️ This file was already sent to ${esc(names)} in the last ${S.guard.cooldownHours} h.</span></div>`;
+    html += `<div class="inline-warn" style="width:100%"><span>⚠️ هذا الملف انرسل قبل إلى ${esc(names)} خلال آخر ${S.guard.cooldownHours} ساعة.</span></div>`;
   }
   el.innerHTML = html;
 }
@@ -419,17 +423,17 @@ function renderFast() {
 function renderMeta() {
   const m = S.meta;
   const rows = [
-    ['File', m.name],
-    ['Size', fmtBytes(m.size)],
-    ['Container', `${m.container || '?'}${m.brand ? ` (${m.brand.trim()})` : ''}${m.fastStart === false ? ' · moov at end (not fast-start)' : ''}`],
-    ['Dimensions', m.width ? `${m.width}×${m.height}${m.rotation ? ` (rotated ${m.rotation}°)` : ''}` : 'unknown'],
-    ['Aspect', m.width ? (m.width / m.height).toFixed(4) : '?'],
-    ['Duration', isFinite(m.duration) ? `${fmtDur(m.duration)} (${m.duration.toFixed(2)} s)` : '?'],
-    ['Video', `${codecName(m.videoCodec)}${m.fps ? ` · ${m.fps.toFixed(2)} fps${m.vfr ? ' (variable)' : ''}` : ''}${m.hdr ? ` · ${m.hdr}` : ''}`],
-    ['Bitrate', m.bitrateKbps ? `${(m.bitrateKbps / 1000).toFixed(1)} Mbps total${m.videoBitrateKbps ? ` · video ${(m.videoBitrateKbps / 1000).toFixed(1)}` : ''}` : '?'],
-    ['Audio', m.hasAudio === false ? 'none' : m.hasAudio == null ? 'unknown' : `${codecName(m.audioCodec)}${m.audioChannels ? ` · ${m.audioChannels} ch` : ''}${m.audioSampleRate ? ` · ${(m.audioSampleRate / 1000).toFixed(1)} kHz` : ''}${m.audioBitrateKbps ? ` · ${Math.round(m.audioBitrateKbps)} kbps` : ''}`],
+    ['الملف', m.name],
+    ['الحجم', fmtBytes(m.size)],
+    ['الحاوية', `${m.container || '?'}${m.brand ? ` (${m.brand.trim()})` : ''}${m.fastStart === false ? ' · moov بالنهاية (مو fast-start)' : ''}`],
+    ['الأبعاد', m.width ? `${m.width}×${m.height}${m.rotation ? ` (مدوّر ${m.rotation}°)` : ''}` : 'غير معروف'],
+    ['النسبة', m.width ? (m.width / m.height).toFixed(4) : '?'],
+    ['المدة', isFinite(m.duration) ? `${fmtDur(m.duration)} (${m.duration.toFixed(2)} ثا)` : '?'],
+    ['الفيديو', `${codecName(m.videoCodec)}${m.fps ? ` · ${m.fps.toFixed(2)} fps${m.vfr ? ' (متغيّر)' : ''}` : ''}${m.hdr ? ` · ${m.hdr}` : ''}`],
+    ['معدل البت', m.bitrateKbps ? `${(m.bitrateKbps / 1000).toFixed(1)} Mbps كلي${m.videoBitrateKbps ? ` · فيديو ${(m.videoBitrateKbps / 1000).toFixed(1)}` : ''}` : '?'],
+    ['الصوت', m.hasAudio === false ? 'ماكو' : m.hasAudio == null ? 'غير معروف' : `${codecName(m.audioCodec)}${m.audioChannels ? ` · ${m.audioChannels} ch` : ''}${m.audioSampleRate ? ` · ${(m.audioSampleRate / 1000).toFixed(1)} kHz` : ''}${m.audioBitrateKbps ? ` · ${Math.round(m.audioBitrateKbps)} kbps` : ''}`],
   ];
-  $('#metaTable').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  $('#metaTable').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd dir="auto">${esc(v)}</dd>`).join('');
 }
 
 // ---------------- audio panel ----------------
@@ -439,13 +443,13 @@ function renderAudio() {
   if (S.meta && S.meta.hasAudio === false) {
     btn.hidden = true;
     wave.hidden = true;
-    el.innerHTML = `<div class="ferr">🔇 <b>No audio track.</b> ${S.podcastMode ? 'For a podcast/talking clip this is almost certainly an export mistake.' : 'Confirm this is intentional (you can add sound in-app on some platforms).'}</div>`;
+    el.innerHTML = `<div class="ferr">🔇 <b>الفيديو بدون صوت.</b> ${S.podcastMode ? 'لمقطع بودكاست أو كلام، هذا غالباً غلط بالتصدير.' : 'تأكد إنه مقصود (بعض المنصات تخليك تضيف صوت من التطبيق).'}</div>`;
     return;
   }
   btn.hidden = false;
   if (!a) {
     wave.hidden = true;
-    el.innerHTML = `<span class="muted">Not analyzed yet${S.file && S.file.size / 1048576 > DECODE_LIMIT_MB ? ' — large file: a real-time scan will be used' : ''}.</span>`;
+    el.innerHTML = `<span class="muted">بعد ما انحلل${S.file && S.file.size / 1048576 > DECODE_LIMIT_MB ? ' — الملف كبير: راح يتحلل بالتشغيل المباشر' : ''}.</span>`;
     return;
   }
   if (!a.analyzed) {
@@ -457,10 +461,10 @@ function renderAudio() {
   drawWave();
   const segs = a.silentSegments;
   el.innerHTML = `
-    <div>${a.muted ? '🔇 <b>Track is silent/muted.</b>' : `Loudness ≈ <b>${a.loudnessDb.toFixed(1)} dBFS</b> RMS · peak ${a.peakDb.toFixed(1)} dBFS${a.clipRatio > 0.001 ? ' · <b>clipping</b>' : ''}`}</div>
-    <div>${segs.length ? `<b>${segs.length}</b> silent segment(s) ≥ ${a.minSilence.toFixed(1)} s (below ${a.silenceDb} dBFS) · ${(a.silentRatio * 100).toFixed(1)}% of runtime` : `✓ No dead air ≥ ${a.minSilence.toFixed(1)} s`}${a.leadingSilence >= 1 ? ` · starts with ${a.leadingSilence.toFixed(1)} s silence` : ''}</div>
-    <div class="segs">${segs.slice(0, 30).map((s) => `<button class="chip" type="button" data-t="${s.start}">${fmtDur(s.start)}–${fmtDur(s.end)} · ${(s.end - s.start).toFixed(1)}s</button>`).join('')}</div>
-    <div class="muted small-text">Method: ${a.method === 'realtime' ? 'real-time scan (large file)' : 'full decode'} · RMS-based estimate, not true LUFS.</div>`;
+    <div>${a.muted ? '🔇 <b>الصوت ساكت أو مكتوم.</b>' : `علو الصوت ≈ <b dir="ltr">${a.loudnessDb.toFixed(1)} dBFS</b> · الذروة <bdi>${a.peakDb.toFixed(1)} dBFS</bdi>${a.clipRatio > 0.001 ? ' · <b>تشويش (clipping)</b>' : ''}`}</div>
+    <div>${segs.length ? `<b>${segs.length}</b> مقطع سكوت ≥ ${a.minSilence.toFixed(1)} ثا (أقل من <bdi>${a.silenceDb} dBFS</bdi>) · ${(a.silentRatio * 100).toFixed(1)}% من المدة` : `✓ ماكو سكوت ≥ ${a.minSilence.toFixed(1)} ثا`}${a.leadingSilence >= 1 ? ` · يبدي بسكوت ${a.leadingSilence.toFixed(1)} ثا` : ''}</div>
+    <div class="segs">${segs.slice(0, 30).map((s) => `<button class="chip" type="button" dir="ltr" data-t="${s.start}">${fmtDur(s.start)}–${fmtDur(s.end)} · ${(s.end - s.start).toFixed(1)}s</button>`).join('')}</div>
+    <div class="muted small-text">الطريقة: ${a.method === 'realtime' ? 'تحليل مباشر (ملف كبير)' : 'فك كامل للصوت'} · تقدير تقريبي (RMS) مو قياس LUFS دقيق.</div>`;
   $$('.segs .chip', el).forEach((b) => b.addEventListener('click', () => seek(+b.dataset.t)));
 }
 function seek(t) {
@@ -533,15 +537,15 @@ function renderReadiness() {
   $('#overallBadge').innerHTML = pids.length ? `<span class="badge ${worst}">${STATUS_LABEL[worst]}</span>` : '';
   const hasAction = counts.action > 0;
   $('#readinessSummary').innerHTML = `
-    <span class="badge ready">${counts.ready} Ready</span><span class="badge caution">${counts.caution} Caution</span><span class="badge action">${counts.action} Action Needed</span>
-    ${hasAction ? `<button class="btn small" type="button" id="onlyCompat">Publish only to compatible</button>` : ''}
-    ${worst !== 'ready' ? `<button class="btn small ghost" type="button" id="replaceFile">Fix / replace file</button>` : ''}`;
+    <span class="badge ready">${counts.ready} جاهز</span><span class="badge caution">${counts.caution} انتباه</span><span class="badge action">${counts.action} يحتاج إجراء</span>
+    ${hasAction ? `<button class="btn small" type="button" id="onlyCompat">انشر بس للمنصات المناسبة</button>` : ''}
+    ${worst !== 'ready' ? `<button class="btn small ghost" type="button" id="replaceFile">صلّح / بدّل الملف</button>` : ''}`;
   if (hasAction)
     $('#onlyCompat').onclick = () => {
       pids.forEach((p) => S.readiness[p].status === 'action' && (S.include[p] = 'exclude'));
       renderReadiness();
       updatePublishBar();
-      toast('Platforms needing action were skipped');
+      toast('تم تخطي المنصات اللي تحتاج إجراء');
     };
   if ($('#replaceFile')) $('#replaceFile').onclick = () => $('#fileInput').click();
 
@@ -553,13 +557,13 @@ function renderReadiness() {
       const inc = S.include[pid] || 'include';
       const excluded = inc === 'exclude' || (r.status === 'action' && inc !== 'anyway');
       const issues = r.issues.slice().sort((a, b) => ({ action: 0, caution: 1, info: 2 })[a.level] - ({ action: 0, caution: 1, info: 2 })[b.level]);
-      const opts = r.status === 'action' ? [['exclude', 'Skip'], ['anyway', 'Publish anyway ⚠️']] : [['include', 'Include'], ['exclude', 'Skip']];
+      const opts = r.status === 'action' ? [['exclude', 'تخطّي'], ['anyway', 'انشر رغم التحذير ⚠️']] : [['include', 'ضمّن'], ['exclude', 'تخطّي']];
       const cur = r.status === 'action' ? (inc === 'anyway' ? 'anyway' : 'exclude') : inc === 'exclude' ? 'exclude' : 'include';
       return `<div class="rcard ${r.status} ${excluded ? 'excluded' : ''}">
-        <div class="rhead"><span><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};margin-right:6px"></span>${esc(p.name)}</span><span class="badge ${r.status}">${STATUS_LABEL[r.status]}</span></div>
-        <div class="fidelity"><b>Highest practical fidelity?</b> ${esc(r.fidelityText)}</div>
-        <ul class="issues">${issues.map((i) => `<li class="${i.level}">${esc(i.msg)}${i.fix ? `<span class="fix">→ ${esc(i.fix)}</span>` : ''}</li>`).join('') || '<li class="info">No issues found.</li>'}</ul>
-        <details><summary class="rnote">Compression &amp; reach notes</summary><p class="rnote">${esc(r.compression)}</p><p class="rnote">${esc(r.reach)}</p></details>
+        <div class="rhead"><span><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};margin-inline-end:6px"></span>${esc(p.name)}</span><span class="badge ${r.status}">${STATUS_LABEL[r.status]}</span></div>
+        <div class="fidelity"><b>أعلى جودة ممكنة؟</b> ${esc(r.fidelityText)}</div>
+        <ul class="issues">${issues.map((i) => `<li class="${i.level}">${esc(i.msg)}${i.fix ? `<span class="fix">→ ${esc(i.fix)}</span>` : ''}</li>`).join('') || '<li class="info">ماكو مشاكل.</li>'}</ul>
+        <details><summary class="rnote">ملاحظات الضغط والوصول</summary><p class="rnote">${esc(r.compression)}</p><p class="rnote">${esc(r.reach)}</p></details>
         <div class="seg small choice" data-pid="${pid}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       </div>`;
     })
@@ -580,14 +584,14 @@ function updatePublishBar() {
   const btn = $('#publishBtn'), sum = $('#publishSummary');
   const t = targets();
   const sched = $('#scheduleAt').value;
-  btn.textContent = `${sched ? 'Schedule' : 'Publish'}${t.length ? ` (${t.length})` : ''}`;
+  btn.textContent = `${sched ? 'جدول' : 'انشر'}${t.length ? ` (${t.length})` : ''}`;
   btn.disabled = S.busy || !S.file || !S.meta || !t.length;
-  if (!S.file) sum.textContent = 'Choose a video to start';
-  else if (!t.length) sum.textContent = S.platforms.size ? 'No publishable platform selected — fix issues or choose “Publish anyway”' : 'Select at least one platform';
+  if (!S.file) sum.textContent = 'اختار فيديو حتى تبدي';
+  else if (!t.length) sum.textContent = S.platforms.size ? 'ماكو منصة جاهزة للنشر — صلّح المشاكل أو اختار «انشر رغم التحذير»' : 'اختار منصة وحدة على الأقل';
   else {
     const w = worstStatus(t);
     const missing = CHECKS.filter((c) => !S.checklist[c.id]).length;
-    sum.innerHTML = `${t.map((p) => PLATFORMS[p].short).join(' · ')} · <span class="badge ${w}">${STATUS_LABEL[w]}</span>${missing ? ` · ${missing} checklist item${missing > 1 ? 's' : ''} open` : ' · checklist ✓'}`;
+    sum.innerHTML = `${t.map((p) => PLATFORMS[p].short).join(' · ')} · <span class="badge ${w}">${STATUS_LABEL[w]}</span>${missing ? ` · ${missing} من قائمة التحقق بعدها` : ' · قائمة التحقق ✓'}`;
   }
 }
 $('#scheduleAt').addEventListener('change', updatePublishBar);
@@ -595,8 +599,8 @@ $('#scheduleAt').addEventListener('change', updatePublishBar);
 // ---------------- preview, overlays, compare ----------------
 function overlayOptions() {
   const vert = [...S.platforms].filter((p) => PLATFORMS[p].preferred === 'vertical');
-  if (S.orientation === 'vertical') return [['off', 'Off'], ['all', 'All UIs'], ...vert.map((p) => [p, PLATFORMS[p].short]), ['safetext', 'Safe-text']];
-  return [['off', 'Off'], ['youtube', 'YouTube player']];
+  if (S.orientation === 'vertical') return [['off', 'إخفاء'], ['all', 'كل الواجهات'], ...vert.map((p) => [p, PLATFORMS[p].short]), ['safetext', 'النص الآمن']];
+  return [['off', 'إخفاء'], ['youtube', 'مشغّل يوتيوب']];
 }
 function renderOverlayChips() {
   const opts = overlayOptions();
@@ -637,7 +641,7 @@ $('#preview').addEventListener('seeked', () => S.compare && drawCompare());
 
 $('#compareBtn').addEventListener('click', () => {
   S.compare = !S.compare;
-  $('#compareBtn').textContent = S.compare ? 'Hide comparison' : 'Compare 9:16 vs 16:9';
+  $('#compareBtn').textContent = S.compare ? 'اخفي المقارنة' : 'قارن 9:16 مع 16:9';
   renderCompare();
 });
 function renderCompare() {
@@ -645,15 +649,15 @@ function renderCompare() {
   el.hidden = !S.compare;
   if (!S.compare || !S.meta) return;
   const fc = framingComparison(S.meta.width, S.meta.height);
-  if (!fc) return (el.innerHTML = '<p class="muted">Dimensions unknown.</p>');
+  if (!fc) return (el.innerHTML = '<p class="muted">الأبعاد غير معروفة.</p>');
   const v = fc.vertical, h = fc.horizontal;
   const sel = fc[S.orientation];
   el.innerHTML = `
-    <figure><canvas width="180" height="320" data-r="v" data-m="fit"></canvas><figcaption>9:16 fit — ${v.exact ? 'exact ✓' : `${v.barsPct.toFixed(0)}% bars ${v.barsAxis}`}</figcaption></figure>
-    <figure><canvas width="180" height="320" data-r="v" data-m="fill"></canvas><figcaption>9:16 fill — ${v.exact ? 'no crop ✓' : `${v.cropPct.toFixed(0)}% cropped off ${v.cropAxis}`}</figcaption></figure>
-    <figure><canvas width="320" height="180" data-r="h" data-m="fit"></canvas><figcaption>16:9 fit — ${h.exact ? 'exact ✓' : `${h.barsPct.toFixed(0)}% bars ${h.barsAxis}`}</figcaption></figure>
-    <figure><canvas width="320" height="180" data-r="h" data-m="fill"></canvas><figcaption>16:9 fill — ${h.exact ? 'no crop ✓' : `${h.cropPct.toFixed(0)}% cropped off ${h.cropAxis}`}</figcaption></figure>
-    <div class="verdict">${sel.exact ? `✓ Your file matches the selected <b>${esc(ORIENTATIONS[S.orientation].label)}</b> framing — no bars, no crop.` : `⚠️ For <b>${esc(ORIENTATIONS[S.orientation].label)}</b> this file would show <b>${sel.barsPct.toFixed(0)}% black bars</b> (fit) or lose <b>${sel.cropPct.toFixed(0)}%</b> of the picture (fill/crop). Platforms usually <i>fit</i> uploads; some feeds crop previews.`}</div>`;
+    <figure><canvas width="180" height="320" data-r="v" data-m="fit"></canvas><figcaption>9:16 احتواء — ${v.exact ? 'مطابق ✓' : `${v.barsPct.toFixed(0)}% أشرطة ${v.barsAxis}`}</figcaption></figure>
+    <figure><canvas width="180" height="320" data-r="v" data-m="fill"></canvas><figcaption>9:16 تعبئة — ${v.exact ? 'بدون قص ✓' : `${v.cropPct.toFixed(0)}% ينقص من ${v.cropAxis}`}</figcaption></figure>
+    <figure><canvas width="320" height="180" data-r="h" data-m="fit"></canvas><figcaption>16:9 احتواء — ${h.exact ? 'مطابق ✓' : `${h.barsPct.toFixed(0)}% أشرطة ${h.barsAxis}`}</figcaption></figure>
+    <figure><canvas width="320" height="180" data-r="h" data-m="fill"></canvas><figcaption>16:9 تعبئة — ${h.exact ? 'بدون قص ✓' : `${h.cropPct.toFixed(0)}% ينقص من ${h.cropAxis}`}</figcaption></figure>
+    <div class="verdict">${sel.exact ? `✓ ملفك مطابق للاتجاه المختار <b>${esc(ORIENTATIONS[S.orientation].label)}</b> — بدون أشرطة وبدون قص.` : `⚠️ بالاتجاه <b>${esc(ORIENTATIONS[S.orientation].label)}</b> هذا الملف راح يطلع بيه <b>${sel.barsPct.toFixed(0)}% أشرطة سوداء</b> (احتواء) أو ينقص <b>${sel.cropPct.toFixed(0)}%</b> من الصورة (تعبئة/قص). المنصات عادةً تسوي <i>احتواء</i>، وبعضها يقص المعاينة.`}</div>`;
   drawCompare();
 }
 function drawCompare() {
@@ -672,8 +676,8 @@ function renderCopy() {
     .map((pid) => {
       const o = S.copy.overrides[pid] || {};
       return `<div class="ov"><label>${esc(PLATFORMS[pid].name)}</label>
-        ${pid.startsWith('youtube') ? `<input type="text" data-pid="${pid}" data-k="title" maxlength="100" placeholder="Title for ${esc(PLATFORMS[pid].name)} (optional)" value="${esc(o.title || '')}">` : ''}
-        <textarea rows="3" data-pid="${pid}" data-k="caption" placeholder="Leave empty to use the main caption">${esc(o.caption || '')}</textarea></div>`;
+        ${pid.startsWith('youtube') ? `<input type="text" data-pid="${pid}" data-k="title" maxlength="100" placeholder="عنوان خاص بـ ${esc(PLATFORMS[pid].name)} (اختياري)" value="${esc(o.title || '')}">` : ''}
+        <textarea rows="3" data-pid="${pid}" data-k="caption" placeholder="اتركه فارغ حتى ينستخدم الكابشن الرئيسي">${esc(o.caption || '')}</textarea></div>`;
     })
     .join('');
   $$('#overrides [data-pid]').forEach((el) =>
@@ -691,7 +695,7 @@ function renderCounters() {
       const { caption, title } = textFor(pid, S.copy);
       const tags = hashtagsIn(caption).length;
       const over = caption.length > p.limits.maxCaption || (p.limits.maxHashtags && tags > p.limits.maxHashtags) || (pid.startsWith('youtube') && title.length > 100);
-      return `<span class="${over ? 'over' : ''}">${p.short} ${caption.length}/${p.limits.maxCaption} · #${tags}${pid.startsWith('youtube') ? ` · title ${title.length}/100` : ''}</span>`;
+      return `<span class="${over ? 'over' : ''}">${p.short} <bdi>${caption.length}/${p.limits.maxCaption}</bdi> · #${tags}${pid.startsWith('youtube') ? ` · العنوان <bdi>${title.length}/100</bdi>` : ''}</span>`;
     })
     .join('');
 }
@@ -716,7 +720,7 @@ $('#ytTitle').addEventListener('input', (e) => {
 // ---------------- checklist ----------------
 function renderChecklist() {
   $('#checklist').innerHTML = CHECKS.map(
-    (c) => `<label><input type="checkbox" data-id="${c.id}" ${S.checklist[c.id] ? 'checked' : ''}><span>${esc(c.label)}${S.autoChecked[c.id] ? '<span class="auto">AUTO</span>' : ''}<small>${esc(c.hint)}</small></span></label>`
+    (c) => `<label><input type="checkbox" data-id="${c.id}" ${S.checklist[c.id] ? 'checked' : ''}><span>${esc(c.label)}${S.autoChecked[c.id] ? '<span class="auto">تلقائي</span>' : ''}<small>${esc(c.hint)}</small></span></label>`
   ).join('');
   $$('#checklist input').forEach((i) =>
     i.addEventListener('change', () => {
@@ -759,36 +763,36 @@ function openConfirm(state) {
   const allSim = t.every((p) => S.cfg.platforms[p].mode === 'simulate');
   const parts = [];
 
-  $('#confirmTitle').textContent = sched ? 'Confirm schedule' : 'Confirm publish';
-  if (S.cfg.settings.killSwitch) parts.push(`<div class="cblock bad">⛔ <b>Publishing is paused</b> (kill switch). Turn it off in Settings first.</div>`);
-  if (allSim) parts.push(`<div class="cblock ok">🧪 <b>Simulation mode</b> — nothing will actually be posted.</div>`);
-  parts.push(`<div class="cblock ${flagged.length ? 'warn' : 'ok'}"><b>${sched ? `Scheduled for ${esc(new Date(sched).toLocaleString())}` : 'Publishing now'} to:</b><ul>${t
-    .map((p) => `<li>${esc(PLATFORMS[p].name)} <span class="badge ${readiness[p]?.status || 'ready'}">${STATUS_LABEL[readiness[p]?.status || 'ready']}</span> <small class="muted">${esc(S.cfg.platforms[p].mode)}</small></li>`)
-    .join('')}</ul>${excluded.length ? `<div class="muted small-text">Skipped: ${excluded.map((p) => esc(PLATFORMS[p].name)).join(', ')}</div>` : ''}</div>`);
+  $('#confirmTitle').textContent = sched ? 'تأكيد الجدولة' : 'تأكيد النشر';
+  if (S.cfg.settings.killSwitch) parts.push(`<div class="cblock bad">⛔ <b>النشر موقوف</b> (زر الإيقاف). طفّيه من الإعدادات أول.</div>`);
+  if (allSim) parts.push(`<div class="cblock ok">🧪 <b>وضع المحاكاة</b> — ما راح ينشر شي فعلياً.</div>`);
+  parts.push(`<div class="cblock ${flagged.length ? 'warn' : 'ok'}"><b>${sched ? `مجدول بوقت ${esc(new Date(sched).toLocaleString(LOC))}` : 'نشر هسه'} على:</b><ul>${t
+    .map((p) => `<li>${esc(PLATFORMS[p].name)} <span class="badge ${readiness[p]?.status || 'ready'}">${STATUS_LABEL[readiness[p]?.status || 'ready']}</span> <small class="muted">${esc(modeLabel(S.cfg.platforms[p].mode))}</small></li>`)
+    .join('')}</ul>${excluded.length ? `<div class="muted small-text">متخطّاة: ${excluded.map((p) => esc(PLATFORMS[p].name)).join(', ')}</div>` : ''}</div>`);
 
   if (flagged.length) {
-    const items = flagged.flatMap((p) => readiness[p].issues.filter((i) => i.level !== 'info').map((i) => `<li><b>${esc(PLATFORMS[p].short)}</b> ${esc(i.msg)}${i.source === 'server' ? ' <span class="badge sim">server</span>' : ''}</li>`));
-    parts.push(`<div class="cblock warn">⚠️ <b>${items.length} warning(s)</b><ul>${items.join('')}</ul><label><input type="checkbox" data-req="ack"> I reviewed these warnings and want to continue.</label></div>`);
+    const items = flagged.flatMap((p) => readiness[p].issues.filter((i) => i.level !== 'info').map((i) => `<li><b>${esc(PLATFORMS[p].short)}</b> ${esc(i.msg)}${i.source === 'server' ? ' <span class="badge sim">السيرفر</span>' : ''}</li>`));
+    parts.push(`<div class="cblock warn">⚠️ <b>${items.length} تحذير</b><ul>${items.join('')}</ul><label><input type="checkbox" data-req="ack"> راجعت التحذيرات وأريد أكمل.</label></div>`);
   }
-  if (anyway.length) parts.push(`<div class="cblock bad">⛔ <b>Action Needed</b> on ${anyway.map((p) => esc(PLATFORMS[p].name)).join(', ')} — you chose “Publish anyway”.<label><input type="checkbox" data-req="anyway"> Publish anyway with these blocking issues.</label></div>`);
+  if (anyway.length) parts.push(`<div class="cblock bad">⛔ <b>يحتاج إجراء</b> على ${anyway.map((p) => esc(PLATFORMS[p].name)).join('، ')} — انت اخترت «انشر رغم التحذير».<label><input type="checkbox" data-req="anyway"> انشر رغم هاي المشاكل.</label></div>`);
   if (g.duplicates.length) {
-    parts.push(`<div class="cblock bad">🔁 <b>Possible duplicate</b> — this file was already sent within ${g.cooldownHours || S.cfg.duplicateCooldownHours} h:<ul>${g.duplicates
-      .map((d) => `<li>${esc(PLATFORMS[d.platform].name)} · ${esc(d.status)} · ${fmtWhen(d.at)}${d.kind === 'identical_payload' ? ' · identical caption' : ''}</li>`)
-      .join('')}</ul><label class="field" style="display:block"><span>Reason for re-posting (required to override)</span><input type="text" data-req="dupReason" maxlength="200" placeholder="e.g. first post failed on the platform side"></label></div>`);
+    parts.push(`<div class="cblock bad">🔁 <b>احتمال تكرار</b> — هذا الملف انرسل خلال آخر ${g.cooldownHours || S.cfg.duplicateCooldownHours} ساعة:<ul>${g.duplicates
+      .map((d) => `<li>${esc(PLATFORMS[d.platform].name)} · ${esc(JOB_STATUS[d.status] || d.status)} · ${fmtWhen(d.at)}${d.kind === 'identical_payload' ? ' · نفس الكابشن' : ''}</li>`)
+      .join('')}</ul><label class="field" style="display:block"><span>سبب إعادة النشر (لازم حتى تتجاوز)</span><input type="text" data-req="dupReason" maxlength="200" placeholder="مثلاً: النشر الأول فشل من جهة المنصة"></label></div>`);
   }
   if (g.limits.some((l) => l.level !== 'ok'))
-    parts.push(`<div class="cblock ${blocked.length ? 'bad' : 'warn'}">📈 <b>Daily volume</b><ul>${g.limits
+    parts.push(`<div class="cblock ${blocked.length ? 'bad' : 'warn'}">📈 <b>عدد النشر اليومي</b><ul>${g.limits
       .filter((l) => l.level !== 'ok')
-      .map((l) => `<li>${esc(PLATFORMS[l.platform].name)}: ${l.count24h}/${l.limit} in 24 h${l.level === 'block' ? ' — limit reached' : ' — close to limit'}</li>`)
-      .join('')}</ul>${blocked.length ? '<label><input type="checkbox" data-req="limit"> Override the daily limit (risk of rate limits / spam flags).</label>' : ''}</div>`);
+      .map((l) => `<li>${esc(PLATFORMS[l.platform].name)}: <bdi>${l.count24h}/${l.limit}</bdi> خلال 24 ساعة${l.level === 'block' ? ' — وصلت الحد' : ' — قريب من الحد'}</li>`)
+      .join('')}</ul>${blocked.length ? '<label><input type="checkbox" data-req="limit"> تجاوز الحد اليومي (ممكن المنصة تعتبره سبام).</label>' : ''}</div>`);
   if (g.spacing && g.spacing.length) parts.push(`<div class="cblock warn">⏱️ ${g.spacing.map((s) => esc(s.msg)).join('<br>')}</div>`);
-  if (missing.length) parts.push(`<div class="cblock warn">☑️ <b>Checklist incomplete:</b> ${missing.map((c) => esc(c.label)).join(', ')}<label><input type="checkbox" data-req="checklist"> Continue without completing the checklist.</label></div>`);
-  if (state.serverMessage) parts.push(`<div class="cblock bad">🛡️ <b>Server guard:</b> ${esc(state.serverMessage)}</div>`);
+  if (missing.length) parts.push(`<div class="cblock warn">☑️ <b>قائمة التحقق ناقصة:</b> ${missing.map((c) => esc(c.label)).join('، ')}<label><input type="checkbox" data-req="checklist"> كمّل بدون ما تكمّل القائمة.</label></div>`);
+  if (state.serverMessage) parts.push(`<div class="cblock bad">🛡️ <b>حماية السيرفر:</b> ${esc(state.serverMessage)}</div>`);
 
   $('#confirmBody').innerHTML = parts.join('');
   $('#uploadProgress').hidden = true;
   const ok = $('#confirmOk');
-  ok.textContent = `${sched ? 'Schedule' : 'Publish'} to ${t.length}`;
+  ok.textContent = `${sched ? 'جدول' : 'انشر'} على ${t.length}`;
   ok.disabled = false;
   const validate = () => {
     const req = $$('#confirmBody [data-req]');
@@ -864,12 +868,12 @@ async function doPublish(t, conf, overrideIds = []) {
     upload = found.upload;
   }
   if (!upload) {
-    setProg(0, 'Uploading…');
-    const r = await uploadFile(S.file, S.fingerprint, (f) => setProg(f, `Uploading ${Math.round(f * 100)}% of ${fmtBytes(S.file.size)}`));
+    setProg(0, 'جاري الرفع…');
+    const r = await uploadFile(S.file, S.fingerprint, (f) => setProg(f, `جاري الرفع ${Math.round(f * 100)}% من ${fmtBytes(S.file.size)}`));
     upload = r.upload;
   }
   S.uploaded = upload;
-  setProg(1, 'Creating publish job…');
+  setProg(1, 'جاري إنشاء مهمة النشر…');
   // 2) Create job (server re-validates everything and enforces guardrails)
   const sched = $('#scheduleAt').value;
   const frames = S.frames ? { bars: S.frames.bars, watermark: S.frames.watermark, zoneHits: S.frames.zoneHits } : {};
@@ -893,7 +897,7 @@ async function doPublish(t, conf, overrideIds = []) {
   };
   const r = await api('/api/jobs', { method: 'POST', body, headers: { 'Idempotency-Key': S.idemKey } });
   chime('done', prefs.chimes);
-  toast(r.job.scheduledAt ? `Scheduled for ${fmtWhen(r.job.scheduledAt)}` : r.warnings?.length ? r.warnings[0].msg : 'Publishing started…', 3500);
+  toast(r.job.scheduledAt ? `انجدول بوقت ${fmtWhen(r.job.scheduledAt)}` : r.warnings?.length ? r.warnings[0].msg : 'بدأ النشر…', 3500);
   S.seen[r.job.id] = {};
   resetComposer();
   $('.tabbar [data-tab=activity]').click();
@@ -910,7 +914,7 @@ function resetComposer() {
   renderPlatforms();
   updatePublishBar();
 }
-$('#resetBtn').addEventListener('click', async () => (await ask('Clear the current video, caption and checklist?', { okText: 'Clear', danger: true })) && resetComposer());
+$('#resetBtn').addEventListener('click', async () => (await ask('تمسح الفيديو والكابشن وقائمة التحقق؟', { okText: 'امسح', danger: true })) && resetComposer());
 
 // ---------------- activity ----------------
 let pollTimer = null;
@@ -937,11 +941,11 @@ function detectTransitions(jobs) {
         if (prev[p] === st) continue;
         if (st === 'success') {
           chime('success', prefs.chimes);
-          toast(`✓ ${PLATFORMS[p].name} published`);
+          toast(`✓ انتشر على ${PLATFORMS[p].name}`);
         }
         if (st === 'failed') {
           chime('failure', prefs.chimes);
-          toast(`✗ ${PLATFORMS[p].name} failed — tap Activity to retry`, 4000);
+          toast(`✗ فشل على ${PLATFORMS[p].name} — افتح السجل حتى تعيد`, 4000);
           if ($('#tab-activity').hidden) $('#activityDot').hidden = false;
         }
       }
@@ -950,14 +954,14 @@ function detectTransitions(jobs) {
   }
 }
 
-const JOB_FILTERS = [['all', 'All'], ['failed', 'Failed'], ['pending', 'Pending'], ['success', 'Success'], ['override', 'Overrides']];
+const JOB_FILTERS = [['all', 'الكل'], ['failed', 'الفاشلة'], ['pending', 'قيد التنفيذ'], ['success', 'الناجحة'], ['override', 'بتجاوز']];
 function renderJobs() {
   const c = S.cfg.counters || {};
   $('#counterBars').innerHTML = PLATFORM_IDS.filter((p) => S.cfg.platforms[p].mode !== 'disabled')
     .map((p) => {
       const k = c[p] || { count24h: 0, limit: 1 };
       const frac = Math.min(1, k.count24h / k.limit);
-      return `<div class="cbar"><span>${esc(PLATFORMS[p].name)}</span><div class="track"><div class="fill ${frac >= 1 ? 'block' : frac >= 0.8 ? 'warn' : ''}" style="width:${frac * 100}%"></div></div><span>${k.count24h}/${k.limit}${k.simulated24h ? ` <small class="muted">+${k.simulated24h} sim</small>` : ''}</span></div>`;
+      return `<div class="cbar"><span>${esc(PLATFORMS[p].name)}</span><div class="track"><div class="fill ${frac >= 1 ? 'block' : frac >= 0.8 ? 'warn' : ''}" style="width:${frac * 100}%"></div></div><span>${k.count24h}/${k.limit}${k.simulated24h ? ` <small class="muted">+${k.simulated24h} محاكاة</small>` : ''}</span></div>`;
     })
     .join('');
   $('#jobFilter').innerHTML = JOB_FILTERS.map(([v, l]) => `<button class="chip ${S.jobFilter === v ? 'on' : ''}" data-v="${v}" type="button">${l}</button>`).join('');
@@ -977,7 +981,7 @@ function renderJobs() {
     return true;
   });
   const open = new Set($$('#jobList details[open]').map((d) => d.dataset.key));
-  $('#jobList').innerHTML = list.length ? list.map(jobCard).join('') : '<p class="muted pad">No publishes yet.</p>';
+  $('#jobList').innerHTML = list.length ? list.map(jobCard).join('') : '<p class="muted pad">بعد ماكو نشر.</p>';
   $$('#jobList details').forEach((d) => open.has(d.dataset.key) && (d.open = true));
   $$('#jobList [data-retry]').forEach((b) => b.addEventListener('click', () => retry(b.dataset.retry, b.dataset.pid ? [b.dataset.pid] : undefined)));
   $$('#jobList [data-cancel]').forEach((b) => b.addEventListener('click', () => cancelJob(b.dataset.cancel)));
@@ -989,10 +993,10 @@ function jobCard(j) {
   const ov = j.overrides || {};
   const m = j.serverMeta || j.meta || {};
   const ovList = [
-    ov.warningsAcknowledged && 'warnings acknowledged',
-    ov.publishAnyway && ov.publishAnyway.length && `published anyway: ${ov.publishAnyway.map((p) => PLATFORMS[p].short).join(', ')}`,
-    ov.duplicate && `duplicate override (“${ov.duplicate.reason}”)`,
-    ov.limit && `daily-limit override: ${ov.limit.join(', ')}`,
+    ov.warningsAcknowledged && 'تمت الموافقة على التحذيرات',
+    ov.publishAnyway && ov.publishAnyway.length && `نُشر رغم التحذير: ${ov.publishAnyway.map((p) => PLATFORMS[p].short).join(', ')}`,
+    ov.duplicate && `تجاوز التكرار («${ov.duplicate.reason}»)`,
+    ov.limit && `تجاوز الحد اليومي: ${ov.limit.map((p) => PLATFORMS[p]?.short || p).join('، ')}`,
   ].filter(Boolean);
   const rows = pids
     .map((pid) => {
@@ -1000,34 +1004,34 @@ function jobCard(j) {
       const e = t.error;
       const last = t.attempts[t.attempts.length - 1];
       return `<div class="prow">
-        <div class="prow-head"><span>${esc(PLATFORMS[pid]?.name || pid)} <small class="muted">${esc(t.mode)}${t.attempts.length > 1 ? ` · ${t.attempts.length} attempts` : ''}</small></span>
+        <div class="prow-head"><span>${esc(PLATFORMS[pid]?.name || pid)} <small class="muted">${esc(modeLabel(t.mode))}${t.attempts.length > 1 ? ` · ${t.attempts.length} محاولات` : ''}</small></span>
           <span><span class="badge ${t.outcome}">${OUTCOME_LABEL[t.outcome]}${t.outcome === 'pending' && last ? ` · ${esc(last.step)}` : ''}</span></span></div>
-        ${(t.url && /^https?:\/\//i.test(t.url)) || (last && last.note) ? `<div class="small-text">${t.url && /^https?:\/\//i.test(t.url) ? `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Open on ${esc(PLATFORMS[pid].name)} ↗</a> · ` : ''}${last && last.note ? `<span class="muted">${esc(last.note)}</span>` : ''}</div>` : ''}
-        ${e ? `<div class="ferr">Failed at <code>${esc(e.step)}</code> · <code>${esc(e.code)}</code>${e.httpStatus ? ` · HTTP ${e.httpStatus}` : ''}<br>${esc(e.message)}<br><small>${fmtWhen(e.at)}${e.retryable === false ? ' · not auto-retryable: fix configuration first' : ''}</small></div>
-          <div class="btn-row"><button class="btn small warn" type="button" data-retry="${j.id}" data-pid="${pid}">↻ Retry ${esc(PLATFORMS[pid].short)} only</button></div>` : ''}
-        <details data-key="${j.id}:${pid}"><summary class="rnote">Attempts, pre-flight &amp; payload</summary>
+        ${(t.url && /^https?:\/\//i.test(t.url)) || (last && last.note) ? `<div class="small-text">${t.url && /^https?:\/\//i.test(t.url) ? `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">افتح على ${esc(PLATFORMS[pid].name)} ↗</a> · ` : ''}${last && last.note ? `<span class="muted">${esc(last.note)}</span>` : ''}</div>` : ''}
+        ${e ? `<div class="ferr">فشل بخطوة <code>${esc(e.step)}</code> · <code>${esc(e.code)}</code>${e.httpStatus ? ` · HTTP ${e.httpStatus}` : ''}<br>${esc(e.message)}<br><small>${fmtWhen(e.at)}${e.retryable === false ? ' · ما تنفع إعادة تلقائية: صلّح الإعدادات أول' : ''}</small></div>
+          <div class="btn-row"><button class="btn small warn" type="button" data-retry="${j.id}" data-pid="${pid}">↻ أعد ${esc(PLATFORMS[pid].short)} بس</button></div>` : ''}
+        <details data-key="${j.id}:${pid}"><summary class="rnote">المحاولات والفحص والبيانات المرسلة</summary>
           ${t.attempts
             .map(
-              (a) => `<div class="small-text"><b>Attempt ${a.n}</b> · ${fmtWhen(a.startedAt)} · ${esc(a.status)}</div>
-              <div class="steps">${a.steps.map((s) => `<span>${esc(s.step)} ${new Date(s.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>`).join('')}${a.error ? `<span class="fail">✗ ${esc(a.error.step)}: ${esc(a.error.code)}</span>` : ''}</div>
+              (a) => `<div class="small-text"><b>المحاولة ${a.n}</b> · ${fmtWhen(a.startedAt)} · ${esc(JOB_STATUS[a.status] || a.status)}</div>
+              <div class="steps">${a.steps.map((s) => `<span>${esc(s.step)} ${new Date(s.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>`).join('')}${a.error ? `<span class="fail">✗ ${esc(a.error.step)}: ${esc(a.error.code)}</span>` : ''}</div>
               <pre class="snap">${esc(JSON.stringify(a.payload, null, 1))}</pre>`
             )
             .join('')}
-          <div class="small-text"><b>Readiness at publish:</b> <span class="badge ${t.readiness.status}">${STATUS_LABEL[t.readiness.status]}</span>${t.readiness.serverChecked ? ' · verified by server ffprobe' : ''}</div>
-          <ul class="issues">${t.readiness.issues.filter((i) => i.level !== 'info').map((i) => `<li class="${i.level}">${esc(i.msg)}</li>`).join('') || '<li class="info">No warnings.</li>'}</ul>
+          <div class="small-text"><b>الجاهزية وقت النشر:</b> <span class="badge ${t.readiness.status}">${STATUS_LABEL[t.readiness.status]}</span>${t.readiness.serverChecked ? ' · متأكد منها السيرفر (ffprobe)' : ''}</div>
+          <ul class="issues">${t.readiness.issues.filter((i) => i.level !== 'info').map((i) => `<li class="${i.level}">${esc(i.msg)}</li>`).join('') || '<li class="info">ماكو تحذيرات.</li>'}</ul>
         </details>
       </div>`;
     })
     .join('');
   return `<div class="job">
     <div class="job-head">${j.thumb ? `<img src="${esc(j.thumb)}" alt="">` : '<img alt="">'}
-      <div class="t"><strong>${esc(j.upload.name)}</strong><small>${fmtWhen(j.createdAt)} · ${j.orientation === 'vertical' ? '9:16' : '16:9'}${m.width ? ` · ${m.width}×${m.height}` : ''}${m.duration ? ` · ${fmtDur(m.duration)}` : ''}${j.podcastMode ? ' · podcast' : ''}${j.scheduledAt ? ` · ⏰ ${fmtWhen(j.scheduledAt)}` : ''}</small></div>
-      <span class="badge ${j.status}">${esc(j.status)}</span></div>
+      <div class="t"><strong>${esc(j.upload.name)}</strong><small>${fmtWhen(j.createdAt)} · <bdi dir="ltr">${j.orientation === 'vertical' ? '9:16' : '16:9'}</bdi>${m.width ? ` · <bdi dir="ltr">${m.width}×${m.height}</bdi>` : ''}${m.duration ? ` · ${fmtDur(m.duration)}` : ''}${j.podcastMode ? ' · بودكاست' : ''}${j.scheduledAt ? ` · ⏰ ${fmtWhen(j.scheduledAt)}` : ''}</small></div>
+      <span class="badge ${j.status}">${esc(JOB_STATUS[j.status] || j.status)}</span></div>
     ${ovList.length ? `<div class="small-text muted" style="margin-top:6px">🛡️ ${esc(ovList.join(' · '))}</div>` : ''}
     ${rows}
     <div class="btn-row">
-      ${failed.length ? `<button class="btn small warn" type="button" data-retry="${j.id}">↻ Retry failed platforms only (${failed.length})</button>` : ''}
-      ${['scheduled', 'queued'].includes(j.status) || pids.some((p) => j.platforms[p].status === 'scheduled') ? `<button class="btn small danger" type="button" data-cancel="${j.id}">Cancel scheduled</button>` : ''}
+      ${failed.length ? `<button class="btn small warn" type="button" data-retry="${j.id}">↻ أعد المنصات الفاشلة بس (${failed.length})</button>` : ''}
+      ${['scheduled', 'queued'].includes(j.status) || pids.some((p) => j.platforms[p].status === 'scheduled') ? `<button class="btn small danger" type="button" data-cancel="${j.id}">ألغِ المجدول</button>` : ''}
     </div>
   </div>`;
 }
@@ -1035,10 +1039,10 @@ function jobCard(j) {
 async function retry(jobId, platforms) {
   unlockAudio();
   const names = (platforms || Object.keys(S.jobs.find((j) => j.id === jobId).platforms).filter((p) => S.jobs.find((j) => j.id === jobId).platforms[p].status === 'failed')).map((p) => PLATFORMS[p].name);
-  if (!(await ask(`Retry ${names.join(', ')}? Successful platforms will NOT be re-posted. If the failure was a timeout or restart, check the platform first — the post may already exist.`, { okText: 'Retry' }))) return;
+  if (!(await ask(`تعيد النشر على ${names.join('، ')}؟ المنصات اللي نجحت ما راح ينعاد عليها. إذا الفشل كان بسبب انتهاء وقت أو إعادة تشغيل، شيك المنصة أول — يمكن المنشور موجود.`, { okText: 'أعد' }))) return;
   try {
     await api(`/api/jobs/${jobId}/retry`, { method: 'POST', body: { platforms } });
-    toast('Retry started');
+    toast('بدأت الإعادة');
     pollJobs();
   } catch (e) {
     toast(e.message, 4000);
@@ -1046,7 +1050,7 @@ async function retry(jobId, platforms) {
   }
 }
 async function cancelJob(jobId) {
-  if (!(await ask('Cancel the scheduled platforms of this job?', { okText: 'Cancel job', danger: true }))) return;
+  if (!(await ask('تلغي المنصات المجدولة بهاي المهمة؟', { okText: 'ألغِ المهمة', danger: true }))) return;
   try {
     await api(`/api/jobs/${jobId}/cancel`, { method: 'POST', body: {} });
     pollJobs();
@@ -1077,23 +1081,23 @@ async function loadAudit() {
 }
 $('#verifyBtn').addEventListener('click', async () => {
   const r = await api('/api/audit/verify');
-  $('#verifyResult').textContent = r.ok ? `✓ Hash chain intact (${r.checked} entries).` : `✗ Chain broken at entry #${r.brokenAt} — the log file was modified.`;
+  $('#verifyResult').textContent = r.ok ? `✓ السجل سليم وما متلاعب بيه (${r.checked} عملية).` : `✗ السجل مكسور عند العملية #${r.brokenAt} — أحد عدّل الملف.`;
 });
 
 // ---------------- drafts ----------------
 $('#saveDraftBtn').addEventListener('click', async () => {
   const state = { orientation: S.orientation, platforms: [...S.platforms], podcastMode: S.podcastMode, copy: S.copy, checklist: S.checklist, include: S.include, scheduleAt: $('#scheduleAt').value };
-  const name = (S.copy.caption.split('\n')[0] || (S.file && S.file.name) || 'Untitled draft').slice(0, 60);
+  const name = (S.copy.caption.split('\n')[0] || (S.file && S.file.name) || 'مسودة بدون اسم').slice(0, 60);
   const d = { id: 'd_' + Date.now(), name, savedAt: Date.now(), state, file: S.file || null, fileName: S.file && S.file.name, thumb: S.frames && S.frames.thumb };
   try {
     await saveDraft(d);
-    toast('Draft saved on this device');
+    toast('انحفظت المسودة على هذا الجهاز');
   } catch {
     try {
       await saveDraft({ ...d, file: null });
-      toast('Draft saved without the video (storage full)', 3500);
+      toast('انحفظت المسودة بدون الفيديو (الذاكرة ممتلئة)', 3500);
     } catch (e) {
-      toast('Could not save draft: ' + e.message);
+      toast('ما انحفظت المسودة: ' + e.message);
     }
   }
 });
@@ -1103,11 +1107,11 @@ async function renderDrafts() {
     ? drafts
         .map(
           (d) => `<div class="draft">${d.thumb ? `<img src="${esc(d.thumb)}" alt="" width="44" height="44" style="object-fit:cover;border-radius:8px">` : ''}
-      <div class="t"><strong>${esc(d.name)}</strong><small>${fmtWhen(d.savedAt)} · ${d.file ? esc(d.fileName) + ' · ' + fmtBytes(d.file.size) : 'no video stored'} · ${d.state.platforms.map((p) => PLATFORMS[p]?.short).join(' ')}</small></div>
-      <button class="btn small" type="button" data-load="${d.id}">Open</button><button class="btn small ghost" type="button" data-del="${d.id}">✕</button></div>`
+      <div class="t"><strong>${esc(d.name)}</strong><small>${fmtWhen(d.savedAt)} · ${d.file ? esc(d.fileName) + ' · ' + fmtBytes(d.file.size) : 'بدون فيديو'} · ${d.state.platforms.map((p) => PLATFORMS[p]?.short).join(' ')}</small></div>
+      <button class="btn small" type="button" data-load="${d.id}">افتح</button><button class="btn small ghost" type="button" data-del="${d.id}">✕</button></div>`
         )
         .join('')
-    : '<p class="muted pad">No drafts.</p>';
+    : '<p class="muted pad">ماكو مسودات.</p>';
   $$('[data-load]').forEach((b) =>
     b.addEventListener('click', async () => {
       const d = drafts.find((x) => x.id === b.dataset.load);
@@ -1123,13 +1127,13 @@ async function renderDrafts() {
       if (d.file) await loadFile(new File([d.file], d.fileName || 'video.mp4', { type: d.file.type }));
       else {
         resetFile();
-        toast('Draft loaded — pick the video again');
+        toast('انفتحت المسودة — اختار الفيديو مرة ثانية');
       }
     })
   );
   $$('[data-del]').forEach((b) =>
     b.addEventListener('click', async () => {
-      if (!(await ask('Delete this draft?', { okText: 'Delete', danger: true }))) return;
+      if (!(await ask('تحذف هاي المسودة؟', { okText: 'احذف', danger: true }))) return;
       await deleteDraft(b.dataset.del);
       renderDrafts();
     })
@@ -1147,14 +1151,14 @@ function renderSettings() {
   $('#silDbVal').textContent = prefs.silenceDb;
   $('#prefMinSil').value = prefs.minSilence;
   $('#minSilVal').textContent = prefs.minSilence;
-  $('#serverInfo').innerHTML = `Duplicate cooldown ${c.duplicateCooldownHours} h · min spacing ${c.minSpacingMinutes} min · max upload ${c.maxUploadMB} MB · uploads kept ${c.retentionDays} days · server ffprobe ${c.ffprobe ? '✓' : '✗ (browser checks only)'} · 2FA ${c.totp ? '✓' : 'off'} · ${c.sessions} active session(s)`;
+  $('#serverInfo').innerHTML = `منع التكرار ${c.duplicateCooldownHours} ساعة · أقل فاصل ${c.minSpacingMinutes} دقيقة · أكبر رفع ${c.maxUploadMB} MB · الملفات تنحفظ ${c.retentionDays} يوم · فحص السيرفر ${c.ffprobe ? '✓' : '✗ (فحص المتصفح بس)'} · التحقق الثنائي ${c.totp ? '✓' : 'مطفي'} · ${c.sessions} جلسة فعّالة`;
   $('#platformModes').innerHTML =
-    '<b>Platform</b><b>Mode</b><b>Daily limit</b>' +
-    PLATFORM_IDS.map((p) => `<span>${esc(PLATFORMS[p].name)}</span><span class="badge ${c.platforms[p].mode === 'disabled' ? 'neutral' : c.platforms[p].mode === 'simulate' ? 'sim' : 'ready'}">${esc(c.platforms[p].mode)}</span><span>${c.platforms[p].dailyLimit}</span>`).join('');
+    '<b>المنصة</b><b>الوضع</b><b>الحد اليومي</b>' +
+    PLATFORM_IDS.map((p) => `<span>${esc(PLATFORMS[p].name)}</span><span class="badge ${c.platforms[p].mode === 'disabled' ? 'neutral' : c.platforms[p].mode === 'simulate' ? 'sim' : 'ready'}">${esc(modeLabel(c.platforms[p].mode))}</span><span>${c.platforms[p].dailyLimit}</span>`).join('');
   const cp = customPresets();
   $('#customPresets').innerHTML = cp.length
-    ? cp.map((p) => `<div class="toggle-row"><span>${esc(p.name)} <small>${p.platforms.map((x) => PLATFORMS[x]?.short).join(' · ')}</small></span><button class="btn small ghost" type="button" data-delp="${p.id}">Delete</button></div>`).join('')
-    : '<p class="muted small-text">Save a setup on the Publish tab with “⭐ Save as preset”.</p>';
+    ? cp.map((p) => `<div class="toggle-row"><span>${esc(p.name)} <small>${p.platforms.map((x) => PLATFORMS[x]?.short).join(' · ')}</small></span><button class="btn small ghost" type="button" data-delp="${p.id}">احذف</button></div>`).join('')
+    : '<p class="muted small-text">احفظ إعداداتك من تبويب النشر بزر «⭐ احفظ كإعداد جاهز».</p>';
   $$('[data-delp]').forEach((b) =>
     b.addEventListener('click', () => {
       ls.set('vp.presets', JSON.stringify(customPresets().filter((p) => p.id !== b.dataset.delp)));
@@ -1169,7 +1173,7 @@ async function setServerSetting(k, v) {
     S.cfg.settings = r.settings;
     updateBadges();
     evaluate();
-    toast(k === 'killSwitch' ? (v ? '⛔ Publishing paused' : 'Publishing resumed') : 'Saved');
+    toast(k === 'killSwitch' ? (v ? '⛔ النشر موقوف' : 'رجع النشر يشتغل') : 'انحفظ');
   } catch (e) {
     toast(e.message);
   }
@@ -1203,7 +1207,7 @@ $('#logoutBtn').addEventListener('click', async () => {
   location.reload();
 });
 $('#logoutAllBtn').addEventListener('click', async () => {
-  if (!(await ask('Sign out on every device?', { okText: 'Sign out all', danger: true }))) return;
+  if (!(await ask('تطلع من كل الأجهزة؟', { okText: 'اطلع من الكل', danger: true }))) return;
   await api('/api/logout-all', { method: 'POST', body: {} }).catch(() => {});
   location.reload();
 });
@@ -1220,5 +1224,44 @@ window.addEventListener('beforeunload', (e) => {
     e.returnValue = '';
   }
 });
+
+// ---------------- guide (explainer videos) ----------------
+const GUIDE_BASE = window.VP_GUIDE_BASE || '/guide/';
+const GUIDE = [
+  { id: 'login', icon: '🔐', title: 'الدخول والخصوصية', text: 'التطبيق إلك بس. أول مرة تختار رمز سري (8 أحرف أو أكثر)، وبعدها كل دخول يحتاجه. إذا أحد غلط بالرمز كذا مرة يتقفل الدخول لفترة. وإذا تركت التطبيق بالخلفية مدة طويلة يتأكد من جلستك مرة ثانية.' },
+  { id: 'pick', icon: '🎞️', title: 'اختيار الفيديو والفحص السريع', text: 'اضغط «اختار فيديو» واختار من الصور أو الملفات. خلال أجزاء من الثانية يطلعلك الأبعاد والمدة والحجم والكوديك — كل هذا على جهازك وبدون رفع. وإذا نفس الملف انرسل قبل، ينبّهك حتى ما تكرر.' },
+  { id: 'setup', icon: '📐', title: 'الاتجاه والمنصات والإعدادات الجاهزة', text: 'اختار عمودي 9:16 أو أفقي 16:9، وفعّل المنصات اللي تريدها. الإعدادات الجاهزة فوق تسوي كل هذا بضغطة وحدة، وتگدر تحفظ إعداداتك بزر «احفظ كإعداد جاهز». وإذا الملف ما يطابق الاتجاه المختار يطلعلك تنبيه وزر «بدّل».' },
+  { id: 'zones', icon: '🎯', title: 'المناطق الآمنة والمقارنة', text: 'على المعاينة تشوف وين تجي أزرار كل منصة والكابشن، حتى ما تخلي نص أو وجه تحتها. «النص الآمن» يبينلك المنطقة المضمونة. وزر «قارن 9:16 و16:9» يبينلك شلون يطلع الفيديو بالاتجاهين: أشرطة سوداء لو قص.' },
+  { id: 'report', icon: '✅', title: 'تقرير الجاهزية لكل منصة', text: 'كل منصة تاخذ شارة: جاهز، انتباه، أو يحتاج إجراء — ويا سبب كل مشكلة وشلون تصلحها. تگدر تتخطى منصة، أو «تنشر رغم التحذير» إذا متأكد. وزر «انشر بس للمنصات المناسبة» يشيل اللي بيها مشاكل مرة وحدة.' },
+  { id: 'audio', icon: '🔊', title: 'حارس الصوت والسكوت', text: 'يحلل الصوت ويرسم موجته: إذا الفيديو بدون صوت، أو مكتوم، أو بيه سكوت طويل (مهم للبودكاست) يحمّر المقطع على الموجة. اضغط على أي مقطع سكوت حتى تروح عليه بالمعاينة. وتسمع نغمة تنبيه إذا لگى مشكلة.' },
+  { id: 'copy', icon: '✍️', title: 'الكابشن والتخصيص لكل منصة', text: 'اكتب كابشن واحد لكل المنصات، والعدّاد يبينلك الأحرف والهاشتاكات لكل منصة ويحمّر إذا تجاوزت الحد. وإذا تريد نص مختلف لمنصة معينة، اكتبه بخانتها الخاصة — والفارغ ياخذ الكابشن الرئيسي.' },
+  { id: 'publish', icon: '🚀', title: 'قائمة التحقق والتأكيد والنشر', text: 'قبل النشر تمر على قائمة تحقق (بعضها يتأشر تلقائياً بعد الفحص). بعدين تطلع نافذة تأكيد تجمع كل التحذيرات والتكرار والحد اليومي، وزر النشر ما يشتغل إلا تأشر إنك راجعتها. وتگدر تجدول النشر لوقت لاحق.' },
+  { id: 'activity', icon: '📋', title: 'السجل وإعادة المنصة الفاشلة بس', text: 'بتبويب السجل تشوف كل عملية نشر وحالة كل منصة، ووين بالضبط فشلت ورمز الخطأ. زر «أعد … بس» يعيد المنصة الفاشلة بدون ما يعيد على اللي نجحت. وسجل العمليات محمي بسلسلة تشفير تگدر تتحقق إن ما أحد عدّله.' },
+  { id: 'drafts', icon: '💾', title: 'المسودات والجدولة', text: 'إذا ما خلصت، احفظ مسودة: تنحفظ ويا الفيديو والكابشن والاختيارات على جهازك. بعدين من تبويب المسودات تفتحها وتكمل من وين ما وقفت.' },
+  { id: 'settings', icon: '⚙️', title: 'الإعدادات والأمان', text: 'زر إيقاف النشر يمنع أي نشر لحد ما ترجعه. تگدر تطفي النغمات، وتضبط حساسية كشف السكوت، وتشوف وضع كل منصة وحدها اليومي، وتطلع من كل الأجهزة بضغطة.' },
+];
+const guideSrc = (g) => GUIDE_BASE + g.id + '.mp4';
+function openGuide(id) {
+  const g = GUIDE.find((x) => x.id === id);
+  if (!g) return;
+  const dlg = $('#guideDlg'), v = $('#guideVideo');
+  $('#guideTitle').textContent = `${g.icon} ${g.title}`;
+  $('#guideText').textContent = g.text;
+  v.src = guideSrc(g);
+  v.currentTime = 0;
+  dlg.onclose = () => { v.pause(); v.removeAttribute('src'); v.load(); };
+  dlg.showModal();
+  v.play().catch(() => {});
+}
+function renderGuide() {
+  $('#guideList').innerHTML = GUIDE.map((g, i) => `<button class="guide-item" type="button" data-guide="${g.id}"><span class="gi">${g.icon}</span><span class="gt"><b>${i + 1}. ${esc(g.title)}</b><small>${esc(g.text.split('.')[0])}.</small></span><span class="gp">▶</span></button>`).join('');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-guide]');
+  if (!b) return;
+  e.preventDefault();
+  openGuide(b.dataset.guide);
+});
+renderGuide();
 
 boot();

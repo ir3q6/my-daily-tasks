@@ -39,7 +39,7 @@ export function uploadFile(file, fingerprint, onProgress) {
       if (x.status >= 200 && x.status < 300) resolve(data);
       else reject(new ApiError(x.status, data));
     };
-    x.onerror = () => reject(new ApiError(0, { error: 'Network error during upload — check your connection and try again.', code: 'network' }));
+    x.onerror = () => reject(new ApiError(0, { error: 'انقطع الاتصال أثناء الرفع، تأكد من الإنترنت وحاول مرة ثانية.', code: 'network' }));
     x.send(file);
   });
 }

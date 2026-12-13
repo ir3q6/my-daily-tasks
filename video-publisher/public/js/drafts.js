@@ -15,7 +15,7 @@ async function tx(mode, fn) {
     const out = fn(t.objectStore(STORE));
     t.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
     t.onerror = () => rej(t.error);
-    t.onabort = () => rej(t.error || new Error('Storage quota exceeded?'));
+    t.onabort = () => rej(t.error || new Error('مساحة التخزين ممتلئة؟'));
   });
 }
 export const saveDraft = (d) => tx('readwrite', (s) => s.put(d));

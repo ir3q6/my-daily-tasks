@@ -22,16 +22,19 @@ const swap = (a, b) => {
   if (!html.includes(a)) throw new Error('missing: ' + a);
   html = html.replace(a, b);
 };
-swap('<title>Video Publisher</title>', '<title>Video Publisher</title>\n<meta name="claude:search" content="A private, phone-first video publishing console. Pick a pre-edited video to get an instant pre-flight report on resolution, aspect ratio, codec, audio silence and safe zones for TikTok, Instagram Reels and YouTube, then run a simulated multi-platform publish with confirmations, duplicate guards and a per-platform activity log with retry. Also known as a social media scheduler or upload checker.">');
+swap('<title>ناشر الفيديو</title>', '<title>ناشر الفيديو</title>\n<meta name="claude:search" content="لوحة خاصة لنشر الفيديوهات من الآيفون: فحص سريع قبل النشر للأبعاد والكوديك والصوت والسكوت والمناطق الآمنة لتيك توك وإنستغرام ويوتيوب، ونشر تجريبي على عدة منصات مع تأكيد ومنع تكرار وسجل وإعادة المنصة الفاشلة. A private Arabic video publishing console with pre-flight checks and explainer videos.">');
 swap('<link rel="manifest" href="/manifest.webmanifest">\n', '');
 swap('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">\n', '');
 swap('<link rel="icon" href="/icons/icon-192.png">\n', '');
 swap('<link rel="stylesheet" href="/css/app.css">', `<style>\n${css}\n</style>`);
 swap('<script type="module" src="/js/app.js"></script>\n', '');
 swap('src="/icons/icon-192.png"', `src="${icon}"`);
-swap('</body>', `<script>\n${js}\n</script>\n</body>`);
+swap('</body>', `<script>window.VP_GUIDE_BASE = 'guide/';</script>\n<script>\n${js}\n</script>\n</body>`);
 const dist = path.join(root, 'demo', 'dist');
 fs.mkdirSync(dist, { recursive: true });
 fs.writeFileSync(path.join(dist, 'video-publisher-demo.html'), html);
+// Explainer videos ship next to the page (served by relative path)
+const guideSrc = path.join(pub, 'guide');
+if (fs.existsSync(guideSrc)) fs.cpSync(guideSrc, path.join(dist, 'guide'), { recursive: true });
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('Wrote demo/dist/video-publisher-demo.html', (html.length / 1024).toFixed(0) + ' KB');

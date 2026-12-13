@@ -219,7 +219,7 @@ function detectZoneDetail(frames, w, h, platformIds) {
     if (!p || p.preferred !== 'vertical' || h < w) continue;
     const hits = [];
     for (const z of p.safeZones) {
-      if (z.label === 'App nav bar') continue;
+      if (z.nav) continue;
       let count = 0;
       grads.forEach((g, k) => {
         const f = regionFrac(g, w, h, z, strong);
@@ -234,9 +234,9 @@ function detectZoneDetail(frames, w, h, platformIds) {
 
 /** Visual analysis: samples frames and runs the heuristics. */
 export async function analyzeFrames(url, meta, platformIds) {
-  if (!meta.duration || !meta.decodable) return { error: 'Video frames could not be decoded in this browser.' };
+  if (!meta.duration || !meta.decodable) return { error: 'المتصفح ما كدر يفك إطارات الفيديو.' };
   const { frames, w, h, thumb } = await grabFrames(url, meta.duration, 8);
-  if (frames.length < 3) return { error: 'Not enough frames could be sampled.', thumb };
+  if (frames.length < 3) return { error: 'ما انسحبت إطارات كافية للفحص.', thumb };
   return {
     sampled: frames.length,
     bars: detectBars(frames, w, h),
